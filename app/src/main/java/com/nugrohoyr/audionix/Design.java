@@ -3,7 +3,9 @@ package com.nugrohoyr.audionix;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -23,7 +25,7 @@ public final class Design {
     private Design() {}
 
     public static final class Tokens {
-        public int bg, surface, high, border, primary, onPrimary, container;
+        public int bg, surface, high, border, primary, onPrimary, container, onContainer;
     }
 
     public static int dp(Context c, float v) {
@@ -63,10 +65,12 @@ public final class Design {
             t.primary = Color.parseColor("#5CBBFF");
             t.onPrimary = Color.parseColor("#00263F");
             t.container = Color.parseColor("#0A4F85");
+            t.onContainer = Color.parseColor("#CFE9FF");
         } else {
             t.primary = Color.parseColor("#0B6FC9");
             t.onPrimary = Color.parseColor("#FFFFFF");
             t.container = Color.parseColor("#D3E9FF");
+            t.onContainer = Color.parseColor("#001E36");
         }
         return t;
     }
@@ -90,13 +94,103 @@ public final class Design {
     /** Latar jendela + warna bar sistem. */
     public static void window(Activity a) {
         Tokens t = tokens(a);
-        a.getWindow().getDecorView().setBackgroundColor(t.bg);
+        if (isCrystal()) {
+            a.getWindow().getDecorView().setBackground(crystalBackdrop(a, t));
+        } else {
+            a.getWindow().getDecorView().setBackgroundColor(t.bg);
+        }
         a.getWindow().setStatusBarColor(t.bg);
         a.getWindow().setNavigationBarColor(t.bg);
         WindowInsetsControllerCompat c =
                 WindowCompat.getInsetsController(a.getWindow(), a.getWindow().getDecorView());
         c.setAppearanceLightStatusBars(!Prefs.dark());
         c.setAppearanceLightNavigationBars(!Prefs.dark());
+    }
+
+    public static boolean isCrystal() {
+        return "crystal".equals(Prefs.design());
+    }
+
+    private static GradientDrawable blob(int color, float cx, float cy, float radiusPx) {
+        GradientDrawable g = new GradientDrawable();
+        g.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        g.setGradientCenter(cx, cy);
+        g.setGradientRadius(radiusPx);
+        g.setColors(new int[]{color, color & 0x00FFFFFF});
+        return g;
+    }
+
+    /** Latar Crystal: warna logo (biru dan oranye) samar di sudut, supaya kaca punya sesuatu untuk "dibiaskan". */
+    private static LayerDrawable crystalBackdrop(Context c, Tokens t) {
+        float r = c.getResources().getDisplayMetrics().widthPixels * 0.95f;
+        boolean dark = Prefs.dark();
+        int blue = Color.parseColor(dark ? "#5A1AA3FF" : "#451AA3FF");
+        int orange = Color.parseColor(dark ? "#4DFF9F1C" : "#3DFF9F1C");
+        int blueTop = Color.parseColor(dark ? "#331AA3FF" : "#261AA3FF");
+        return new LayerDrawable(new android.graphics.drawable.Drawable[]{
+                new ColorDrawable(t.bg),
+                blob(blueTop, 0.95f, 0.02f, r * 0.8f),
+                blob(blue, 0.05f, 0.97f, r),
+                blob(orange, 0.97f, 0.93f, r)});
+    }
+
+    /** Kaca Crystal: isi tembus, kilau atas, tepi terang, bayangan lembut. */
+    public static void glass(View v, float radiusDp) {
+        Context c = v.getContext();
+        boolean dark = Prefs.dark();
+        float r = dp(c, radiusDp);
+
+        GradientDrawable base = new GradientDrawable();
+        base.setColor(Color.parseColor(dark ? "#8C121620" : "#A6FFFFFF"));
+        base.setCornerRadius(r);
+
+        GradientDrawable sheen = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.parseColor(dark ? "#3DFFFFFF" : "#8CFFFFFF"),
+                        Color.parseColor(dark ? "#05FFFFFF" : "#14FFFFFF")});
+        sheen.setCornerRadius(r);
+
+        GradientDrawable rim = new GradientDrawable();
+        rim.setColor(Color.TRANSPARENT);
+        rim.setCornerRadius(r);
+        rim.setStroke(Math.max(1, dp(c, 1)), Color.parseColor(dark ? "#6BFFFFFF" : "#E6FFFFFF"));
+
+        v.setBackground(new LayerDrawable(new android.graphics.drawable.Drawable[]{base, sheen, rim}));
+        ViewCompat.setElevation(v, dp(c, 10));
+    }
+
+    /** Gelembung "lensa" di belakang tab aktif (Crystal). */
+    public static void lens(View v) {
+        Context c = v.getContext();
+        boolean dark = Prefs.dark();
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.parseColor(dark ? "#52FFFFFF" : "#CCFFFFFF"),
+                        Color.parseColor(dark ? "#1AFFFFFF" : "#66FFFFFF")});
+        g.setCornerRadius(dp(c, 999));
+        g.setStroke(Math.max(1, dp(c, 1)), Color.parseColor(dark ? "#80FFFFFF" : "#FFFFFFFF"));
+        v.setBackground(g);
+    }
+
+    /** Pil tonal Material 3 di belakang ikon tab aktif (desain datar). */
+    public static void tonalPill(View v, boolean active) {
+        Context c = v.getContext();
+        if (!active) {
+            v.setBackground(null);
+            return;
+        }
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(tokens(c).container);
+        g.setCornerRadius(dp(c, 999));
+        v.setBackground(g);
+    }
+
+    /** Lingkaran tonal untuk tombol ikon di header. */
+    public static void tonalCircle(View v) {
+        Context c = v.getContext();
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        int p = tokens(c).primary;
+        g.setColor((p & 0x00FFFFFF) | 0x24000000);
+        v.setBackground(g);
     }
 
     /** Permukaan kartu sesuai desain aktif. */
