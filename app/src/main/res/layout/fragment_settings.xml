@@ -107,6 +107,50 @@
 
         <TextView
             style="@style/AxSection"
+            android:text="SERVER" />
+
+        <LinearLayout
+            android:id="@+id/cardServer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                style="@style/AxLabel"
+                android:text="Alamat server web Audionix" />
+
+            <EditText
+                android:id="@+id/etServer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="https://nama-project.vercel.app"
+                android:inputType="textUri"
+                android:singleLine="true"
+                android:textColor="@color/ax_text"
+                android:textColorHint="@color/ax_text2"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/serverHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Alamat Vercel dari web Audionix kamu. Dipakai untuk memuat lagu, pencarian, dan lirik."
+                android:textColor="@color/ax_text2"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:id="@+id/serverBtnBox"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/AxSection"
             android:text="DEVELOPER" />
 
         <LinearLayout
