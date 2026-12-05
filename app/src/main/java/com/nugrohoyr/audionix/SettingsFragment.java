@@ -82,6 +82,10 @@ public class SettingsFragment extends Fragment {
         radio.setChecked(Prefs.autoRadio());
         radio.setOnCheckedChangeListener((b, checked) -> Prefs.setAutoRadio(checked));
 
+        SwitchCompat popout = v.findViewById(R.id.swAutoPopout);
+        popout.setChecked(Prefs.autoPopout());
+        popout.setOnCheckedChangeListener((b, checked) -> Prefs.setAutoPopout(checked));
+
         batteryStatus = v.findViewById(R.id.batteryStatus);
         v.findViewById(R.id.btnBattery).setOnClickListener(x -> requestBatteryExemption(c));
         refreshBatteryStatus(c);
