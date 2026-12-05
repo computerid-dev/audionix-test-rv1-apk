@@ -47,6 +47,9 @@ public final class Prefs {
         sp.edit().putString("apiUrl", v).apply();
     }
 
+    public static boolean autoPopout() { return sp.getBoolean("autoPopout", false); }
+    public static void setAutoPopout(boolean v) { sp.edit().putBoolean("autoPopout", v).apply(); }
+
     public static boolean autoRadio() { return sp.getBoolean("autoRadio", true); }
     public static void setAutoRadio(boolean v) { sp.edit().putBoolean("autoRadio", v).apply(); }
 
