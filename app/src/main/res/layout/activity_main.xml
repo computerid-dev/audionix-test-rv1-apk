@@ -7,16 +7,16 @@
     <LinearLayout
         android:id="@+id/topBar"
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="56dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
-        android:paddingEnd="8dp">
+        android:paddingEnd="12dp">
 
         <ImageView
             android:id="@+id/logo"
             android:layout_width="wrap_content"
-            android:layout_height="26dp"
+            android:layout_height="28dp"
             android:adjustViewBounds="true"
             android:contentDescription="Audionix"
             android:src="@drawable/logo_audionix" />
@@ -28,8 +28,8 @@
 
         <ImageView
             android:id="@+id/btnSettings"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
             android:contentDescription="Pengaturan"
             android:padding="10dp"
             android:src="@drawable/ic_settings" />
@@ -41,78 +41,95 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <LinearLayout
+    <FrameLayout
         android:id="@+id/miniPlayer"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="12dp"
+        android:layout_height="58dp"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="10dp"
         android:layout_marginBottom="8dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="8dp"
         android:visibility="gone">
 
-        <ImageView
-            android:id="@+id/miniArt"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:scaleType="centerCrop"
-            android:src="@drawable/ic_music" />
-
         <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="9dp"
+            android:paddingEnd="4dp">
 
-            <TextView
-                android:id="@+id/miniTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:singleLine="true"
-                android:textColor="@color/ax_text"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+            <ImageView
+                android:id="@+id/miniArt"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_music" />
 
-            <TextView
-                android:id="@+id/miniArtist"
-                android:layout_width="match_parent"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:singleLine="true"
-                android:textColor="@color/ax_text2"
-                android:textSize="12sp" />
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/miniTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textColor="@color/ax_text"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/miniArtist"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textColor="@color/ax_text2"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/miniPlay"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:contentDescription="Putar atau jeda"
+                android:padding="11dp"
+                android:src="@drawable/ic_play" />
+
+            <ImageView
+                android:id="@+id/miniNext"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:contentDescription="Berikutnya"
+                android:padding="11dp"
+                android:src="@drawable/ic_next" />
         </LinearLayout>
 
-        <ImageView
-            android:id="@+id/miniPlay"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:contentDescription="Putar atau jeda"
-            android:padding="10dp"
-            android:src="@drawable/ic_play" />
+        <ProgressBar
+            android:id="@+id/miniProgress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="2dp"
+            android:layout_gravity="bottom"
+            android:layout_marginStart="14dp"
+            android:layout_marginEnd="14dp"
+            android:max="1000" />
+    </FrameLayout>
 
-        <ImageView
-            android:id="@+id/miniNext"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:contentDescription="Berikutnya"
-            android:padding="10dp"
-            android:src="@drawable/ic_next" />
-    </LinearLayout>
+    <View
+        android:id="@+id/navDivider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp" />
 
     <LinearLayout
         android:id="@+id/tabs"
         android:layout_width="match_parent"
         android:layout_height="64dp"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="12dp"
-        android:layout_marginBottom="12dp"
-        android:orientation="horizontal"
-        android:padding="4dp">
+        android:orientation="horizontal">
 
         <LinearLayout
             android:id="@+id/tabHome"
@@ -124,14 +141,19 @@
 
             <ImageView
                 android:id="@+id/tabHomeIcon"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="56dp"
+                android:layout_height="32dp"
+                android:paddingStart="18dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="18dp"
+                android:paddingBottom="6dp"
                 android:src="@drawable/ic_home" />
 
             <TextView
                 android:id="@+id/tabHomeLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
                 android:text="Beranda"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -146,14 +168,19 @@
 
             <ImageView
                 android:id="@+id/tabChartsIcon"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="56dp"
+                android:layout_height="32dp"
+                android:paddingStart="18dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="18dp"
+                android:paddingBottom="6dp"
                 android:src="@drawable/ic_trending" />
 
             <TextView
                 android:id="@+id/tabChartsLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
                 android:text="Top"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -168,14 +195,19 @@
 
             <ImageView
                 android:id="@+id/tabSearchIcon"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="56dp"
+                android:layout_height="32dp"
+                android:paddingStart="18dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="18dp"
+                android:paddingBottom="6dp"
                 android:src="@drawable/ic_search" />
 
             <TextView
                 android:id="@+id/tabSearchLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
                 android:text="Cari"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -190,14 +222,19 @@
 
             <ImageView
                 android:id="@+id/tabLibraryIcon"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="56dp"
+                android:layout_height="32dp"
+                android:paddingStart="18dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="18dp"
+                android:paddingBottom="6dp"
                 android:src="@drawable/ic_library" />
 
             <TextView
                 android:id="@+id/tabLibraryLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
                 android:text="Koleksi"
                 android:textSize="11sp" />
         </LinearLayout>
