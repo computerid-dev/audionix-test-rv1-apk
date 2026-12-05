@@ -193,6 +193,30 @@ public final class Design {
         v.setBackground(g);
     }
 
+    /** Tombol ikon bulat di header Now Playing: kaca (Crystal) atau permukaan sesuai desain. */
+    public static void iconButton(View v) {
+        if (isCrystal()) glass(v, 22);
+        else card(v, true);
+    }
+
+    /** Pil tab: aktif = wadah tonal, tidak aktif = transparan. */
+    public static void tabPill(TextView v, boolean active) {
+        Context c = v.getContext();
+        Tokens t = tokens(c);
+        v.setBackground(null);
+        if (active) {
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(t.container);
+            g.setCornerRadius(dp(c, Prefs.design().equals("neo") ? 4 : 999));
+            v.setBackground(g);
+        }
+        int col = active ? t.onContainer : c.getResources().getColor(R.color.ax_text2, null);
+        v.setTextColor(col);
+        for (android.graphics.drawable.Drawable d : v.getCompoundDrawablesRelative()) {
+            if (d != null) d.setTint(col);
+        }
+    }
+
     /** Permukaan kartu sesuai desain aktif. */
     public static void card(View v, boolean high) {
         Context c = v.getContext();
