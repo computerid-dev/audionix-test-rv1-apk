@@ -1,0 +1,149 @@
+package com.nugrohoyr.audionix;
+
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatDelegate;
+import androidx.appcompat.widget.SwitchCompat;
+import androidx.fragment.app.Fragment;
+
+public class SettingsFragment extends Fragment {
+    private static final String[] DESIGN_IDS = {"neo", "crystal", "glass", "neu"};
+    private static final String[] DESIGN_LABELS = {"Neo Brutalism", "Crystal", "GlassMorphism", "NeuMorphism"};
+
+    private static final String WATERMARK =
+            "© Audionix · @nugrohodev @nugrohoyr @Audionix @audionix @harappatuh\n"
+                    + "Dilarang menjual-belikan source code tanpa izin pemilik beserta bukti izin dari chat "
+                    + "maupun obrolan. Hanya nugrohodev / nugrohoyr (developer) yang boleh menjual; pembeli "
+                    + "dilarang menjual kembali. Pelanggaran dapat diproses sesuai UU No. 28 Tahun 2014 "
+                    + "tentang Hak Cipta. Dapatkan izin resmi lewat nomor CS.";
+
+    private static final String HELP_URL =
+            "https://wa.me/6281522851050?text=saya%20butuh%20bantuan%20pada%20aplikasi%20Audionix";
+
+    private TextView batteryStatus;
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        View v = inflater.inflate(R.layout.fragment_settings, container, false);
+        Context c = requireContext();
+
+        Design.card(v.findViewById(R.id.cardAppearance), false);
+        Design.card(v.findViewById(R.id.cardPlayer), false);
+        Design.card(v.findViewById(R.id.cardDev), false);
+        Design.card(v.findViewById(R.id.cardAbout), false);
+
+        // Mode tema
+        LinearLayout themeChips = v.findViewById(R.id.themeChips);
+        TextView dark = Design.chipView(c, "Gelap", Prefs.dark());
+        TextView light = Design.chipView(c, "Terang", !Prefs.dark());
+        dark.setOnClickListener(x -> setDark(true));
+        light.setOnClickListener(x -> setDark(false));
+        themeChips.addView(dark);
+        themeChips.addView(light);
+
+        // Desain aplikasi
+        LinearLayout designChips = v.findViewById(R.id.designChips);
+        for (int i = 0; i < DESIGN_IDS.length; i++) {
+            final String id = DESIGN_IDS[i];
+            TextView chip = Design.chipView(c, DESIGN_LABELS[i], id.equals(Prefs.design()));
+            chip.setOnClickListener(x -> {
+                if (id.equals(Prefs.design())) return;
+                Prefs.setDesign(id);
+                requireActivity().recreate();
+            });
+            designChips.addView(chip);
+        }
+
+        SwitchCompat pure = v.findViewById(R.id.swPureBlack);
+        pure.setChecked(Prefs.pureBlack());
+        pure.setEnabled(Prefs.dark());
+        pure.setOnCheckedChangeListener((b, checked) -> {
+            Prefs.setPureBlack(checked);
+            requireActivity().recreate();
+        });
+
+        SwitchCompat radio = v.findViewById(R.id.swAutoRadio);
+        radio.setChecked(Prefs.autoRadio());
+        radio.setOnCheckedChangeListener((b, checked) -> Prefs.setAutoRadio(checked));
+
+        batteryStatus = v.findViewById(R.id.batteryStatus);
+        v.findViewById(R.id.btnBattery).setOnClickListener(x -> requestBatteryExemption(c));
+        refreshBatteryStatus(c);
+
+        v.findViewById(R.id.btnTiktok).setOnClickListener(x ->
+                open("https://www.tiktok.com/@nugroho.keren.cid"));
+        v.findViewById(R.id.btnYoutube).setOnClickListener(x ->
+                open("https://www.youtube.com/@NugrohoKeren_cid"));
+        v.findViewById(R.id.btnHelp).setOnClickListener(x -> open(HELP_URL));
+
+        ((TextView) v.findViewById(R.id.aboutInfo)).setText(
+                "Versi app: " + BuildConfig.VERSION_NAME + " (Audionix 1.5 / 1.5.0)\n"
+                        + "Type: Stream / #nyr-stream\n"
+                        + "Developer: Nugroho Yuli Rahmadhani (Nugroho Y.R)");
+        ((TextView) v.findViewById(R.id.watermark)).setText(WATERMARK);
+        return v;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (batteryStatus != null) refreshBatteryStatus(requireContext());
+    }
+
+    private void setDark(boolean dark) {
+        if (dark == Prefs.dark()) return;
+        Prefs.setDark(dark);
+        AppCompatDelegate.setDefaultNightMode(
+                dark ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO);
+        requireActivity().recreate();
+    }
+
+    private boolean ignoringBattery(Context c) {
+        PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
+        return pm != null && pm.isIgnoringBatteryOptimizations(c.getPackageName());
+    }
+
+    private void refreshBatteryStatus(Context c) {
+        batteryStatus.setText(ignoringBattery(c)
+                ? "Aktif: musik tetap jalan di latar belakang dan saat layar terkunci."
+                : "Belum diizinkan. Ketuk untuk mengizinkan agar musik tidak dihentikan sistem.");
+    }
+
+    private void requestBatteryExemption(Context c) {
+        try {
+            Intent i;
+            if (ignoringBattery(c)) {
+                i = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+            } else {
+                i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:" + c.getPackageName()));
+            }
+            startActivity(i);
+        } catch (Exception e) {
+            Toast.makeText(c, "Buka Pengaturan > Aplikasi > Audionix > Baterai > Tanpa batasan", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void open(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception e) {
+            Toast.makeText(requireContext(), "Tidak ada aplikasi untuk membuka tautan", Toast.LENGTH_SHORT).show();
+        }
+    }
+}
