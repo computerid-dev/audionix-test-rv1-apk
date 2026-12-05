@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="8dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="10dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="4dp"
+    android:paddingBottom="8dp">
+
+    <ImageView
+        android:id="@+id/img"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:scaleType="centerCrop"
+        android:src="@drawable/ic_music" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:textColor="@color/ax_text"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:textColor="@color/ax_text2"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/up"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:contentDescription="Naikkan"
+        android:padding="7dp"
+        android:src="@drawable/ic_arrow_up" />
+
+    <ImageView
+        android:id="@+id/down"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:contentDescription="Turunkan"
+        android:padding="7dp"
+        android:src="@drawable/ic_arrow_down" />
+
+    <ImageView
+        android:id="@+id/remove"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:contentDescription="Hapus dari antrean"
+        android:padding="8dp"
+        android:src="@drawable/ic_close" />
+</LinearLayout>
