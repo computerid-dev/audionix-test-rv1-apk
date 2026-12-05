@@ -90,6 +90,15 @@
                 android:textColor="@color/ax_text"
                 android:textSize="15sp" />
 
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/swAutoPopout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Video mengambang otomatis saat keluar dari pemutar"
+                android:textColor="@color/ax_text"
+                android:textSize="15sp" />
+
             <TextView
                 android:id="@+id/btnBattery"
                 style="@style/AxLabel"
