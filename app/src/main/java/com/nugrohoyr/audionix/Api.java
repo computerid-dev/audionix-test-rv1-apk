@@ -53,13 +53,20 @@ public final class Api {
     }
 
     private static String get(String path) throws IOException {
-        HttpURLConnection c = (HttpURLConnection) new URL(BuildConfig.API_BASE_URL + path).openConnection();
+        String base = Prefs.apiUrl();
+        if (base.contains("GANTI-DENGAN")) {
+            throw new IOException("Alamat server belum diatur. Buka Pengaturan > Server, lalu isi alamat Vercel web Audionix.");
+        }
+        HttpURLConnection c = (HttpURLConnection) new URL(base + path).openConnection();
         c.setConnectTimeout(15000);
         c.setReadTimeout(30000);
         c.setRequestProperty("Accept", "application/json");
         c.setRequestProperty("User-Agent", "Audionix-Android/" + BuildConfig.VERSION_NAME);
         int code = c.getResponseCode();
-        if (code >= 400) throw new IOException("Server membalas HTTP " + code);
+        if (code >= 400) {
+            throw new IOException("Server membalas HTTP " + code + " dari " + base
+                    + (code == 404 ? " (periksa alamat server di Pengaturan > Server)" : ""));
+        }
         try (InputStream in = c.getInputStream()) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buf = new byte[8192];
