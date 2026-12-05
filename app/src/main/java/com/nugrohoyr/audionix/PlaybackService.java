@@ -1,7 +1,6 @@
 package com.nugrohoyr.audionix;
 
 import android.content.Intent;
-import android.net.Uri;
 
 import androidx.annotation.Nullable;
 import androidx.media3.common.AudioAttributes;
@@ -9,7 +8,7 @@ import androidx.media3.common.C;
 import androidx.media3.common.Player;
 import androidx.media3.datasource.DataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
-import androidx.media3.datasource.ResolvingDataSource;
+import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.session.MediaSession;
@@ -37,15 +36,18 @@ public class PlaybackService extends MediaSessionService {
                 .setConnectTimeoutMs(15000)
                 .setReadTimeoutMs(20000);
 
-        DataSource.Factory resolving = new ResolvingDataSource.Factory(http, dataSpec -> {
-            String id = dataSpec.uri.getQueryParameter("v");
-            if (id == null || !dataSpec.uri.toString().startsWith(STREAM_HOST)) return dataSpec;
-            String url = StreamResolver.resolve(id);
-            return dataSpec.withUri(Uri.parse(url));
-        });
+        // Baca per potongan agar tidak diperlambat server (lihat ChunkedYtDataSource)
+        DataSource.Factory chunked = () -> new ChunkedYtDataSource(http.createDataSource());
+
+        // Buffer lebih besar: jeda jaringan sesaat tidak langsung membuat musik berhenti
+        DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
+                .setBufferDurationsMs(30_000, 120_000, 2_000, 5_000)
+                .setPrioritizeTimeOverSizeThresholds(true)
+                .build();
 
         player = new ExoPlayer.Builder(this)
-                .setMediaSourceFactory(new DefaultMediaSourceFactory(resolving))
+                .setMediaSourceFactory(new DefaultMediaSourceFactory(chunked))
+                .setLoadControl(loadControl)
                 .setAudioAttributes(new AudioAttributes.Builder()
                         .setUsage(C.USAGE_MEDIA)
                         .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
