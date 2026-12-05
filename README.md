@@ -43,3 +43,11 @@ Tambahkan di Settings > Secrets and variables > Actions > tab **Secrets**:
 
 Kalau secret diisi, workflow membuat APK rilis bertanda tangan. Kalau kosong, otomatis APK debug.
 Jangan upload file `.jks` ke repo, simpan di tempat aman. Kalau hilang, update app tidak bisa menimpa versi lama.
+
+## Catatan v1.5.3 (Now Playing)
+
+- Layar Now Playing mengikuti web: tab Playing / Lirik / Antrean, tombol video mengambang (Picture-in-Picture),
+  layar ambient (ikon bulan), volume, radio, sleep timer, kecepatan putar, geser antrean.
+- Kalau muncul "Gagal memutar: ...", pesan setelah titik dua adalah penyebab aslinya.
+- Pustaka pengambil stream: NewPipeExtractor v0.26.5. YouTube sering berubah; kalau lagu mendadak gagal semua,
+  naikkan versinya di `app/build.gradle` ke tag terbaru.
