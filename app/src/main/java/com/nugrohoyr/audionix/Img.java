@@ -20,6 +20,16 @@ public final class Img {
         }
     }
 
+    public static void loadRounded(ImageView iv, String url, int radiusDp) {
+        if (url == null || url.isEmpty()) {
+            iv.setImageResource(R.drawable.ic_music);
+            return;
+        }
+        int px = Design.dp(iv.getContext(), radiusDp);
+        Glide.with(iv).load(url).transform(new CenterCrop(), new RoundedCorners(px))
+                .placeholder(R.drawable.ic_music).into(iv);
+    }
+
     public static void load(ImageView iv, String url, boolean circle) {
         if (url == null || url.isEmpty()) {
             Glide.with(iv).clear(iv);
