@@ -29,3 +29,17 @@ Kalau `AUDIONIX_API_URL` kosong, app terpasang tapi Beranda menampilkan pesan ga
 - `PlayerHub`       : jembatan UI ke service, antrean, radio otomatis
 - `Design`          : 4 desain (Neo Brutalism, Crystal, GlassMorphism, NeuMorphism) + dark/pure black
 - `Api`             : klien endpoint web (home, search, detail, up-next, lyrics)
+
+## Tanda tangan APK (keystore)
+
+Tambahkan di Settings > Secrets and variables > Actions > tab **Secrets**:
+
+| Nama | Isi |
+| --- | --- |
+| `KEYSTORE_BASE64` | isi file `audionix-keystore-base64.txt` (satu baris penuh) |
+| `KEYSTORE_PASSWORD` | password keystore |
+| `KEY_ALIAS` | `audionix` |
+| `KEY_PASSWORD` | password key (sama dengan password keystore) |
+
+Kalau secret diisi, workflow membuat APK rilis bertanda tangan. Kalau kosong, otomatis APK debug.
+Jangan upload file `.jks` ke repo, simpan di tempat aman. Kalau hilang, update app tidak bisa menimpa versi lama.
