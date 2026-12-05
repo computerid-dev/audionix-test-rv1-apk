@@ -23,12 +23,37 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build debug APK
+      - name: Siapkan keystore
+        id: ks
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/audionix.jks"
+            echo "path=$RUNNER_TEMP/audionix.jks" >> "$GITHUB_OUTPUT"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build APK rilis (bertanda tangan)
+        if: steps.ks.outputs.signed == 'true'
+        env:
+          KEYSTORE_PATH: ${{ steps.ks.outputs.path }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle :app:assembleRelease --no-daemon --stacktrace -PapiBaseUrl="${{ vars.AUDIONIX_API_URL }}"
+
+      - name: Build APK debug (tanpa keystore)
+        if: steps.ks.outputs.signed != 'true'
         run: gradle :app:assembleDebug --no-daemon --stacktrace -PapiBaseUrl="${{ vars.AUDIONIX_API_URL }}"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Audionix-v1.5.3-debug
-          path: app/build/outputs/apk/debug/*.apk
+          name: Audionix-v1.5.3
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
