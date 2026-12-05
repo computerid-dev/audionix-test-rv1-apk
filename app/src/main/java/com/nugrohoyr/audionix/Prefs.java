@@ -34,6 +34,19 @@ public final class Prefs {
     public static boolean askedBattery() { return sp.getBoolean("askedBattery", false); }
     public static void setAskedBattery() { sp.edit().putBoolean("askedBattery", true).apply(); }
 
+    /** Alamat backend web Audionix. Bisa diubah dari Pengaturan tanpa build ulang. */
+    public static String apiUrl() {
+        String v = sp.getString("apiUrl", "");
+        return v.isEmpty() ? BuildConfig.API_BASE_URL : v;
+    }
+
+    public static void setApiUrl(String raw) {
+        String v = raw == null ? "" : raw.trim();
+        while (v.endsWith("/")) v = v.substring(0, v.length() - 1);
+        if (!v.isEmpty() && !v.startsWith("http://") && !v.startsWith("https://")) v = "https://" + v;
+        sp.edit().putString("apiUrl", v).apply();
+    }
+
     public static boolean autoRadio() { return sp.getBoolean("autoRadio", true); }
     public static void setAutoRadio(boolean v) { sp.edit().putBoolean("autoRadio", v).apply(); }
 
