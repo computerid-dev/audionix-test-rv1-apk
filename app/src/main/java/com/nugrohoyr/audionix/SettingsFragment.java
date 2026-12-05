@@ -44,6 +44,7 @@ public class SettingsFragment extends Fragment {
 
         Design.card(v.findViewById(R.id.cardAppearance), false);
         Design.card(v.findViewById(R.id.cardPlayer), false);
+        Design.card(v.findViewById(R.id.cardServer), false);
         Design.card(v.findViewById(R.id.cardDev), false);
         Design.card(v.findViewById(R.id.cardAbout), false);
 
@@ -84,6 +85,17 @@ public class SettingsFragment extends Fragment {
         batteryStatus = v.findViewById(R.id.batteryStatus);
         v.findViewById(R.id.btnBattery).setOnClickListener(x -> requestBatteryExemption(c));
         refreshBatteryStatus(c);
+
+        final android.widget.EditText etServer = v.findViewById(R.id.etServer);
+        String saved = Prefs.apiUrl();
+        etServer.setText(saved.contains("GANTI-DENGAN") ? "" : saved);
+        TextView save = Design.chipView(c, "Simpan dan muat ulang", true);
+        save.setOnClickListener(x -> {
+            Prefs.setApiUrl(etServer.getText().toString());
+            Toast.makeText(c, "Alamat server disimpan", Toast.LENGTH_SHORT).show();
+            ((MainActivity) requireActivity()).select(MainActivity.TAB_HOME);
+        });
+        ((LinearLayout) v.findViewById(R.id.serverBtnBox)).addView(save);
 
         v.findViewById(R.id.btnTiktok).setOnClickListener(x ->
                 open("https://www.tiktok.com/@nugroho.keren.cid"));
