@@ -32,6 +32,7 @@ public class PlaybackService extends MediaSessionService {
 
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
                 .setUserAgent(AxDownloader.USER_AGENT)
+                .setDefaultRequestProperties(java.util.Collections.singletonMap("Origin", "https://www.youtube.com"))
                 .setAllowCrossProtocolRedirects(true)
                 .setConnectTimeoutMs(15000)
                 .setReadTimeoutMs(20000);
