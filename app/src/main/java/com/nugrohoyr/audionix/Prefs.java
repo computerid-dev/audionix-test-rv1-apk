@@ -1,0 +1,102 @@
+package com.nugrohoyr.audionix;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Pengaturan dan koleksi lokal (disukai, riwayat). */
+public final class Prefs {
+    private static SharedPreferences sp;
+
+    private Prefs() {}
+
+    public static synchronized void init(Context c) {
+        if (sp == null) {
+            sp = c.getApplicationContext().getSharedPreferences("audionix", Context.MODE_PRIVATE);
+        }
+    }
+
+    public static boolean dark() { return sp.getBoolean("dark", true); }
+    public static void setDark(boolean v) { sp.edit().putBoolean("dark", v).apply(); }
+
+    public static boolean pureBlack() { return sp.getBoolean("pureBlack", true); }
+    public static void setPureBlack(boolean v) { sp.edit().putBoolean("pureBlack", v).apply(); }
+
+    /** neo | crystal | glass | neu */
+    public static String design() { return sp.getString("design", "neo"); }
+    public static void setDesign(String v) { sp.edit().putString("design", v).apply(); }
+
+    public static boolean askedBattery() { return sp.getBoolean("askedBattery", false); }
+    public static void setAskedBattery() { sp.edit().putBoolean("askedBattery", true).apply(); }
+
+    public static boolean autoRadio() { return sp.getBoolean("autoRadio", true); }
+    public static void setAutoRadio(boolean v) { sp.edit().putBoolean("autoRadio", v).apply(); }
+
+    public static List<Models.Track> liked() { return readTracks("liked"); }
+    public static List<Models.Track> history() { return readTracks("history"); }
+
+    public static boolean isLiked(String videoId) {
+        for (Models.Track t : liked()) {
+            if (t.videoId.equals(videoId)) return true;
+        }
+        return false;
+    }
+
+    /** @return status disukai yang baru */
+    public static boolean toggleLike(Models.Track track) {
+        List<Models.Track> list = liked();
+        boolean found = false;
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).videoId.equals(track.videoId)) {
+                list.remove(i);
+                found = true;
+                break;
+            }
+        }
+        if (!found) list.add(0, track);
+        writeTracks("liked", list);
+        return !found;
+    }
+
+    public static void addHistory(Models.Track track) {
+        List<Models.Track> list = history();
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).videoId.equals(track.videoId)) {
+                list.remove(i);
+                break;
+            }
+        }
+        list.add(0, track);
+        while (list.size() > 100) list.remove(list.size() - 1);
+        writeTracks("history", list);
+    }
+
+    private static List<Models.Track> readTracks(String key) {
+        List<Models.Track> out = new ArrayList<>();
+        try {
+            JSONArray arr = new JSONArray(sp.getString(key, "[]"));
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o != null) out.add(Models.Track.fromJson(o));
+            }
+        } catch (Exception ignored) {
+            // data rusak: abaikan
+        }
+        return out;
+    }
+
+    private static void writeTracks(String key, List<Models.Track> list) {
+        try {
+            JSONArray arr = new JSONArray();
+            for (Models.Track t : list) arr.put(t.toJson());
+            sp.edit().putString(key, arr.toString()).apply();
+        } catch (Exception ignored) {
+            // gagal simpan: abaikan
+        }
+    }
+}
