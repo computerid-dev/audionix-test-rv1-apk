@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ax_bg">#F7F8FC</color>
+    <color name="ax_text">#1A1C20</color>
+    <color name="ax_text2">#5A5F6B</color>
+    <color name="ax_primary">#0B6FC9</color>
+</resources>
