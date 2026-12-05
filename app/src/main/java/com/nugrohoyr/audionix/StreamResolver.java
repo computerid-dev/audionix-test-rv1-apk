@@ -32,6 +32,10 @@ public final class StreamResolver {
 
     private StreamResolver() {}
 
+    public static void invalidate(String videoId) {
+        CACHE.remove(videoId);
+    }
+
     public static String resolve(String videoId) throws IOException {
         Entry cached = CACHE.get(videoId);
         if (cached != null && cached.expiresAt > System.currentTimeMillis()) {
