@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Audionix" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:textColorPrimary">@color/ax_text</item>
+        <item name="android:textColorSecondary">@color/ax_text2</item>
+        <item name="android:windowBackground">@color/ax_bg</item>
+        <item name="android:statusBarColor">@color/ax_bg</item>
+        <item name="android:navigationBarColor">@color/ax_bg</item>
+        <item name="colorAccent">@color/ax_primary</item>
+        <item name="colorPrimary">@color/ax_primary</item>
+    </style>
+
+    <style name="AxSection">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">20dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:textColor">@color/ax_primary</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+
+    <style name="AxLabel">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/ax_text</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>
