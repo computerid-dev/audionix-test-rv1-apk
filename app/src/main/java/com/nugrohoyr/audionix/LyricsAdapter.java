@@ -1,0 +1,63 @@
+package com.nugrohoyr.audionix;
+
+import android.graphics.Color;
+import android.view.LayoutInflater;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+
+/** Lirik sinkron: baris aktif disorot dengan warna utama. */
+public class LyricsAdapter extends RecyclerView.Adapter<LyricsAdapter.VH> {
+    private String[] lines = new String[0];
+    private int active = -1;
+
+    public void set(String[] newLines) {
+        lines = newLines == null ? new String[0] : newLines;
+        active = -1;
+        notifyDataSetChanged();
+    }
+
+    public int getActive() {
+        return active;
+    }
+
+    public void setActive(int index) {
+        if (index == active) return;
+        int old = active;
+        active = index;
+        if (old >= 0 && old < lines.length) notifyItemChanged(old);
+        if (index >= 0 && index < lines.length) notifyItemChanged(index);
+    }
+
+    static final class VH extends RecyclerView.ViewHolder {
+        final TextView line;
+
+        VH(TextView v) {
+            super(v);
+            line = v;
+        }
+    }
+
+    @NonNull
+    @Override
+    public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        return new VH((TextView) LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.item_lyric, parent, false));
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull VH h, int position) {
+        h.line.setText(lines[position]);
+        boolean on = position == active;
+        int primary = Design.tokens(h.line.getContext()).primary;
+        h.line.setTextColor(on ? primary : h.line.getResources().getColor(R.color.ax_text2, null));
+        h.line.setAlpha(on ? 1f : 0.75f);
+    }
+
+    @Override
+    public int getItemCount() {
+        return lines.length;
+    }
+}
