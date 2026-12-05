@@ -32,9 +32,25 @@ android {
         coreLibraryDesugaringEnabled true
     }
 
+    // Tanda tangan rilis: aktif kalau variabel lingkungan keystore diisi (dari GitHub Secrets)
+    def ksPath = System.getenv('KEYSTORE_PATH')
+    if (ksPath != null && new File(ksPath).exists()) {
+        signingConfigs {
+            release {
+                storeFile file(ksPath)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
+            if (ksPath != null && new File(ksPath).exists()) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }
