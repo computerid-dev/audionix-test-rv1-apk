@@ -18,6 +18,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 
 public class MainActivity extends AppCompatActivity implements PlayerHub.Listener {
@@ -32,6 +33,16 @@ public class MainActivity extends AppCompatActivity implements PlayerHub.Listene
     private ImageView miniArt, miniPlay;
     private TextView miniTitle, miniArtist;
     private PlayerHub hub;
+    private android.widget.ProgressBar miniProgress;
+    private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable progressTick = new Runnable() {
+        @Override
+        public void run() {
+            long d = hub.duration();
+            miniProgress.setProgress(d > 0 ? (int) (hub.position() * 1000 / d) : 0);
+            ui.postDelayed(this, 500);
+        }
+    };
 
     private View[] tabViews;
     private ImageView[] tabIcons;
@@ -45,9 +56,9 @@ public class MainActivity extends AppCompatActivity implements PlayerHub.Listene
 
         hub = PlayerHub.get(this);
 
-        Design.card(findViewById(R.id.tabs), false);
         miniPlayer = findViewById(R.id.miniPlayer);
-        Design.card(miniPlayer, false);
+        miniProgress = findViewById(R.id.miniProgress);
+        applyDock();
         miniArt = findViewById(R.id.miniArt);
         miniPlay = findViewById(R.id.miniPlay);
         miniTitle = findViewById(R.id.miniTitle);
@@ -91,10 +102,12 @@ public class MainActivity extends AppCompatActivity implements PlayerHub.Listene
         super.onStart();
         hub.addListener(this);
         onPlayerChanged();
+        ui.post(progressTick);
     }
 
     @Override
     protected void onStop() {
+        ui.removeCallbacks(progressTick);
         hub.removeListener(this);
         super.onStop();
     }
@@ -113,13 +126,61 @@ public class MainActivity extends AppCompatActivity implements PlayerHub.Listene
         updateTabs();
     }
 
+    /** Dock bawah mengikuti web: Crystal = dock kaca melayang, desain lain = bar datar Material 3. */
+    private void applyDock() {
+        Design.Tokens t = Design.tokens(this);
+        View tabs = findViewById(R.id.tabs);
+        View divider = findViewById(R.id.navDivider);
+        android.view.ViewGroup.MarginLayoutParams tl = (android.view.ViewGroup.MarginLayoutParams) tabs.getLayoutParams();
+        android.view.ViewGroup.MarginLayoutParams ml = (android.view.ViewGroup.MarginLayoutParams) miniPlayer.getLayoutParams();
+        if (Design.isCrystal()) {
+            divider.setVisibility(View.GONE);
+            int m = Design.dp(this, 12);
+            tl.setMargins(m, 0, m, m);
+            tl.height = Design.dp(this, 62);
+            tabs.setLayoutParams(tl);
+            Design.glass(tabs, 31);
+            ml.setMargins(m, 0, m, Design.dp(this, 10));
+            miniPlayer.setLayoutParams(ml);
+            Design.glass(miniPlayer, 29);
+        } else {
+            divider.setVisibility(View.VISIBLE);
+            divider.setBackgroundColor(t.border == 0 || (t.border >>> 24) == 0
+                    ? getResources().getColor(R.color.ax_text2, null) & 0x33FFFFFF : t.border);
+            tl.setMargins(0, 0, 0, 0);
+            tl.height = Design.dp(this, 64);
+            tabs.setLayoutParams(tl);
+            tabs.setBackgroundColor(t.surface | 0xFF000000);
+            ViewCompat.setElevation(tabs, 0);
+            int m = Design.dp(this, 10);
+            ml.setMargins(m, 0, m, Design.dp(this, 8));
+            miniPlayer.setLayoutParams(ml);
+            Design.card(miniPlayer, false);
+        }
+        miniProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(t.primary));
+        miniProgress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                (t.primary & 0x00FFFFFF) | 0x26000000));
+
+        View gear = findViewById(R.id.btnSettings);
+        Design.tonalCircle(gear);
+    }
+
     private void updateTabs() {
         Design.Tokens t = Design.tokens(this);
         int normal = getResources().getColor(R.color.ax_text2, null);
+        int strong = getResources().getColor(R.color.ax_text, null);
+        boolean crystal = Design.isCrystal();
         for (int i = 0; i < tabViews.length; i++) {
             boolean on = i == current;
-            tabIcons[i].setColorFilter(on ? t.primary : normal);
-            tabLabels[i].setTextColor(on ? t.primary : normal);
+            if (crystal) {
+                if (on) Design.lens(tabIcons[i]); else tabIcons[i].setBackground(null);
+                tabIcons[i].setColorFilter(on ? t.primary : strong);
+            } else {
+                Design.tonalPill(tabIcons[i], on);
+                tabIcons[i].setColorFilter(on ? t.onContainer : normal);
+            }
+            tabLabels[i].setTextColor(on ? strong : normal);
+            tabLabels[i].setTypeface(null, on ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         }
         ((ImageView) findViewById(R.id.btnSettings))
                 .setColorFilter(current == TAB_SETTINGS ? t.primary : getResources().getColor(R.color.ax_text, null));
