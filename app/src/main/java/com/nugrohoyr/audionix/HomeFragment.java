@@ -78,7 +78,7 @@ public class HomeFragment extends Fragment {
             progress.setVisibility(View.GONE);
             if (e != null || result == null || result.isEmpty()) {
                 error.setText(e != null
-                        ? "Gagal memuat: " + e.getMessage() + "\nPastikan alamat server (AUDIONIX_API_URL) sudah benar."
+                        ? "Gagal memuat: " + e.getMessage()
                         : "Belum ada rekomendasi untuk ditampilkan.");
                 error.setVisibility(View.VISIBLE);
                 return;
