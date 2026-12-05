@@ -53,7 +53,16 @@ public final class StreamResolver {
         } catch (IOException e) {
             throw e;
         } catch (Exception e) {
-            throw new IOException("Gagal mengambil stream: " + e.getMessage(), e);
+            String m = String.valueOf(e.getMessage());
+            String low = m.toLowerCase(java.util.Locale.ROOT);
+            if (low.contains("not a bot") || low.contains("confirm you")) {
+                throw new IOException("YouTube meminta verifikasi (bukan bot) untuk jaringan ini. "
+                        + "Coba ganti jaringan (Wi-Fi atau data seluler), lalu putar lagi.", e);
+            }
+            if (low.contains("age") && low.contains("restrict")) {
+                throw new IOException("Lagu ini dibatasi usia sehingga tidak bisa diputar.", e);
+            }
+            throw new IOException("Gagal mengambil stream: " + m, e);
         }
     }
 
