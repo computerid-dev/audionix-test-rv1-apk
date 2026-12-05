@@ -28,7 +28,12 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".NowPlayingActivity" android:exported="false" />
+        <activity
+            android:name=".NowPlayingActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:supportsPictureInPicture="true" />
         <activity android:name=".DetailActivity" android:exported="false" />
 
         <service
