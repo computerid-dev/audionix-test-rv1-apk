@@ -3,6 +3,8 @@ package com.nugrohoyr.audionix;
 import android.content.ComponentName;
 import android.content.Context;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -10,6 +12,7 @@ import androidx.core.content.ContextCompat;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Timeline;
 import androidx.media3.common.Player;
 import androidx.media3.session.MediaController;
 import androidx.media3.session.SessionToken;
@@ -40,6 +43,17 @@ public final class PlayerHub {
     private final List<Runnable> pending = new ArrayList<>();
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
     private boolean fetchingRadio = false;
+    private int errorStreak = 0;
+
+    // Sleep timer
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private int sleepMinutes = 0;          // 0 = mati
+    private boolean sleepEndOfTrack = false;
+    private final Runnable sleepRunnable = () -> {
+        if (controller != null) controller.pause();
+        sleepMinutes = 0;
+        notifyChanged();
+    };
 
     private PlayerHub(Context app) {
         this.app = app;
@@ -76,6 +90,11 @@ public final class PlayerHub {
 
         @Override
         public void onMediaItemTransition(MediaItem item, int reason) {
+            errorStreak = 0;
+            if (sleepEndOfTrack && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+                sleepEndOfTrack = false;
+                if (controller != null) controller.pause();
+            }
             Models.Track t = currentTrack();
             if (t != null) Prefs.addHistory(t);
             maybeFetchRadio();
@@ -83,8 +102,23 @@ public final class PlayerHub {
         }
 
         @Override
+        public void onTimelineChanged(@NonNull Timeline timeline, int reason) {
+            notifyChanged();
+        }
+
+        @Override
         public void onPlayerError(@NonNull PlaybackException error) {
-            Toast.makeText(app, "Gagal memutar lagu ini, lanjut ke berikutnya", Toast.LENGTH_SHORT).show();
+            Throwable root = error;
+            while (root.getCause() != null && root.getCause() != root) root = root.getCause();
+            String msg = root.getMessage() == null ? error.getErrorCodeName() : root.getMessage();
+            if (msg.length() > 180) msg = msg.substring(0, 180) + "…";
+            errorStreak++;
+            if (errorStreak >= 3) {
+                Toast.makeText(app, "Gagal memutar: " + msg, Toast.LENGTH_LONG).show();
+                errorStreak = 0;
+                return;
+            }
+            Toast.makeText(app, "Gagal memutar: " + msg, Toast.LENGTH_LONG).show();
             if (controller != null) {
                 if (controller.hasNextMediaItem()) controller.seekToNextMediaItem();
                 controller.prepare();
@@ -232,5 +266,114 @@ public final class PlayerHub {
         if (controller == null) return;
         controller.setShuffleModeEnabled(!shuffle());
         notifyChanged();
+    }
+
+    // ---- Antrean ----
+    public List<Models.Track> queue() {
+        List<Models.Track> out = new ArrayList<>();
+        if (controller == null) return out;
+        for (int i = 0; i < controller.getMediaItemCount(); i++) {
+            MediaItem it = controller.getMediaItemAt(i);
+            MediaMetadata md = it.mediaMetadata;
+            out.add(new Models.Track(it.mediaId,
+                    md.title == null ? "" : md.title.toString(),
+                    md.artist == null ? "" : md.artist.toString(),
+                    md.artworkUri == null ? "" : md.artworkUri.toString(), 0));
+        }
+        return out;
+    }
+
+    public int currentIndex() {
+        return controller == null ? -1 : controller.getCurrentMediaItemIndex();
+    }
+
+    public void jumpTo(int index) {
+        if (controller == null || index < 0 || index >= controller.getMediaItemCount()) return;
+        controller.seekTo(index, 0);
+        controller.prepare();
+        controller.play();
+    }
+
+    public void removeAt(int index) {
+        if (controller == null || index < 0 || index >= controller.getMediaItemCount()) return;
+        controller.removeMediaItem(index);
+    }
+
+    public void move(int from, int to) {
+        if (controller == null) return;
+        int n = controller.getMediaItemCount();
+        if (from < 0 || to < 0 || from >= n || to >= n) return;
+        controller.moveMediaItem(from, to);
+    }
+
+    /** Radio: ganti sisa antrean dengan rekomendasi dari lagu yang sedang diputar. */
+    public void startRadio() {
+        final Models.Track cur = currentTrack();
+        if (controller == null || cur == null) return;
+        Toast.makeText(app, "Memulai radio…", Toast.LENGTH_SHORT).show();
+        Api.upNext(cur.videoId, (tracks, e) -> {
+            if (controller == null || tracks == null || tracks.isEmpty()) {
+                Toast.makeText(app, "Radio tidak tersedia untuk lagu ini", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            int idx = controller.getCurrentMediaItemIndex();
+            int count = controller.getMediaItemCount();
+            if (idx + 1 < count) controller.removeMediaItems(idx + 1, count);
+            List<MediaItem> add = new ArrayList<>();
+            for (Models.Track t : tracks) {
+                if (!t.videoId.equals(cur.videoId)) add.add(toItem(t));
+            }
+            controller.addMediaItems(add);
+        });
+    }
+
+    // ---- Kecepatan, seek, sleep timer ----
+    public float speed() {
+        return controller == null ? 1f : controller.getPlaybackParameters().speed;
+    }
+
+    public void setSpeed(float s) {
+        if (controller != null) controller.setPlaybackSpeed(s);
+        notifyChanged();
+    }
+
+    public void seekBy(long deltaMs) {
+        if (controller == null) return;
+        long target = controller.getCurrentPosition() + deltaMs;
+        long dur = controller.getDuration();
+        if (dur > 0) target = Math.min(target, dur);
+        controller.seekTo(Math.max(0, target));
+    }
+
+    public void setSleepMinutes(int minutes) {
+        handler.removeCallbacks(sleepRunnable);
+        sleepEndOfTrack = false;
+        sleepMinutes = minutes;
+        if (minutes > 0) handler.postDelayed(sleepRunnable, minutes * 60_000L);
+        notifyChanged();
+    }
+
+    public void setSleepEndOfTrack() {
+        handler.removeCallbacks(sleepRunnable);
+        sleepMinutes = 0;
+        sleepEndOfTrack = true;
+        notifyChanged();
+    }
+
+    public void clearSleep() {
+        handler.removeCallbacks(sleepRunnable);
+        sleepMinutes = 0;
+        sleepEndOfTrack = false;
+        notifyChanged();
+    }
+
+    public String sleepLabel() {
+        if (sleepEndOfTrack) return "Akhir lagu";
+        if (sleepMinutes > 0) return sleepMinutes + "m";
+        return "Sleep";
+    }
+
+    public boolean sleepActive() {
+        return sleepEndOfTrack || sleepMinutes > 0;
     }
 }
