@@ -34,12 +34,16 @@ public class SettingsFragment extends Fragment {
             "https://wa.me/6281522851050?text=saya%20butuh%20bantuan%20pada%20aplikasi%20Audionix";
 
     private TextView batteryStatus;
+    private android.widget.EditText serverField;
+    private View rootView;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         View v = inflater.inflate(R.layout.fragment_settings, container, false);
+        rootView = v;
+        v.setFocusableInTouchMode(true);
         Context c = requireContext();
 
         Design.card(v.findViewById(R.id.cardAppearance), false);
@@ -91,10 +95,19 @@ public class SettingsFragment extends Fragment {
         refreshBatteryStatus(c);
 
         final android.widget.EditText etServer = v.findViewById(R.id.etServer);
+        serverField = etServer;
+        etServer.setOnEditorActionListener((tv, actionId, ev) -> {
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                Keyboard.release(etServer, v);
+                return true;
+            }
+            return false;
+        });
         String saved = Prefs.apiUrl();
         etServer.setText(saved.contains("GANTI-DENGAN") ? "" : saved);
         TextView save = Design.chipView(c, "Simpan dan muat ulang", true);
         save.setOnClickListener(x -> {
+            Keyboard.release(etServer, v);
             Prefs.setApiUrl(etServer.getText().toString());
             Toast.makeText(c, "Alamat server disimpan", Toast.LENGTH_SHORT).show();
             ((MainActivity) requireActivity()).select(MainActivity.TAB_HOME);
@@ -108,11 +121,17 @@ public class SettingsFragment extends Fragment {
         v.findViewById(R.id.btnHelp).setOnClickListener(x -> open(HELP_URL));
 
         ((TextView) v.findViewById(R.id.aboutInfo)).setText(
-                "Versi app: " + BuildConfig.VERSION_NAME + " (Audionix 1.5 / 1.5.0)\n"
+                "Versi app: " + BuildConfig.VERSION_NAME + " (Audionix 1.5 / 1.5.4)\n"
                         + "Type: Stream / #nyr-stream\n"
                         + "Developer: Nugroho Yuli Rahmadhani (Nugroho Y.R)");
         ((TextView) v.findViewById(R.id.watermark)).setText(WATERMARK);
         return v;
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (serverField != null) Keyboard.release(serverField, rootView);
     }
 
     @Override
