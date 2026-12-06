@@ -3,6 +3,7 @@ package com.nugrohoyr.audionix;
 import android.content.ComponentName;
 import android.content.Context;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Toast;
@@ -145,22 +146,46 @@ public final class PlayerHub {
     }
 
     private static MediaItem toItem(Models.Track t) {
+        return toItem(t, false);
+    }
+
+    /** Lagu yang sudah diunduh diputar dari berkas lokal; bendera "offline" mematikan lirik. */
+    private static MediaItem toItem(Models.Track t, boolean offline) {
+        Bundle extras = new Bundle();
+        extras.putBoolean("offline", offline);
         MediaMetadata.Builder md = new MediaMetadata.Builder()
                 .setTitle(t.title)
-                .setArtist(t.artist);
+                .setArtist(t.artist)
+                .setExtras(extras);
         if (!t.thumbnail.isEmpty()) md.setArtworkUri(Uri.parse(t.thumbnail));
+        String uri = Downloads.isDownloaded(t.videoId)
+                ? Uri.fromFile(Downloads.file(t.videoId)).toString()
+                : PlaybackService.STREAM_HOST + t.videoId;
         return new MediaItem.Builder()
                 .setMediaId(t.videoId)
-                .setUri(PlaybackService.STREAM_HOST + t.videoId)
+                .setUri(uri)
                 .setMediaMetadata(md.build())
                 .build();
     }
 
+    private static boolean isOfflineItem(MediaItem it) {
+        return it != null && it.mediaMetadata.extras != null
+                && it.mediaMetadata.extras.getBoolean("offline", false);
+    }
+
+    public boolean currentIsOffline() {
+        return controller != null && isOfflineItem(controller.getCurrentMediaItem());
+    }
+
     public void playQueue(List<Models.Track> tracks, int index) {
+        playQueue(tracks, index, false);
+    }
+
+    public void playQueue(List<Models.Track> tracks, int index, boolean offline) {
         if (tracks == null || tracks.isEmpty()) return;
         final int start = Math.max(0, Math.min(index, tracks.size() - 1));
         final List<MediaItem> items = new ArrayList<>();
-        for (Models.Track t : tracks) items.add(toItem(t));
+        for (Models.Track t : tracks) items.add(toItem(t, offline));
         whenReady(() -> {
             controller.setMediaItems(items, start, 0);
             controller.prepare();
@@ -173,6 +198,7 @@ public final class PlayerHub {
         int count = controller.getMediaItemCount();
         if (count == 0 || controller.getCurrentMediaItemIndex() < count - 2) return;
         MediaItem last = controller.getMediaItemAt(count - 1);
+        if (isOfflineItem(last)) return; // mode offline: tanpa radio otomatis
         fetchingRadio = true;
         Api.upNext(last.mediaId, (tracks, e) -> {
             fetchingRadio = false;
@@ -310,6 +336,10 @@ public final class PlayerHub {
     public void startRadio() {
         final Models.Track cur = currentTrack();
         if (controller == null || cur == null) return;
+        if (currentIsOffline()) {
+            Toast.makeText(app, "Radio butuh internet, tidak tersedia di mode offline", Toast.LENGTH_SHORT).show();
+            return;
+        }
         Toast.makeText(app, "Memulai radio…", Toast.LENGTH_SHORT).show();
         Api.upNext(cur.videoId, (tracks, e) -> {
             if (controller == null || tracks == null || tracks.isEmpty()) {
