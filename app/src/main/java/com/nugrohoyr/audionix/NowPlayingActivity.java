@@ -33,7 +33,7 @@ import com.bumptech.glide.Glide;
 import java.util.Locale;
 
 /** Layar Now Playing: tab Playing, Lirik, Antrean, mengikuti versi web. */
-public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.Listener {
+public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.Listener, Downloads.Listener {
     private static final int TAB_PLAYING = 0, TAB_LYRICS = 1, TAB_QUEUE = 2;
     private static final String[] HEADER = {"SEDANG DIPUTAR", "LIRIK SINKRON", "BERIKUTNYA"};
     private static final float[] SPEEDS = {0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f};
@@ -44,6 +44,7 @@ public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.L
 
     private ImageView art, bgArt, btnPlay, btnLike, btnRepeat, btnShuffle, btnMute, pipArt;
     private TextView title, artist, tCur, tDur, lyricsEmpty, headerLabel, btnSleep, btnSpeed, btnRadio;
+    private TextView btnAddPlaylist, btnDownload;
     private TextView pipTitle, pipLine, aodTitle, aodArtist;
     private TextView[] tabs;
     private View pagePlayer, pageLyrics, pageQueue, mainBox, pipBox, aodBox;
@@ -96,6 +97,8 @@ public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.L
         btnSleep = findViewById(R.id.btnSleep);
         btnSpeed = findViewById(R.id.btnSpeed);
         btnRadio = findViewById(R.id.btnRadio);
+        btnAddPlaylist = findViewById(R.id.btnAddPlaylist);
+        btnDownload = findViewById(R.id.btnDownload);
         headerLabel = findViewById(R.id.headerLabel);
         lyricsEmpty = findViewById(R.id.lyricsEmpty);
         lyricsList = findViewById(R.id.lyrics);
@@ -128,7 +131,10 @@ public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.L
         for (int id : new int[]{R.id.btnClose, R.id.btnAod, R.id.btnPip}) Design.iconButton(findViewById(id));
         Design.card(btnLike, true);
         Design.card(btnPlay, true);
-        for (TextView chip : new TextView[]{btnRadio, btnSleep, btnSpeed}) Design.card(chip, false);
+        for (TextView chip : new TextView[]{btnRadio, btnSleep, btnSpeed, btnAddPlaylist, btnDownload}) {
+            Design.card(chip, false);
+            chip.setTextColor(getResources().getColor(R.color.ax_text, null));
+        }
         Design.card(queueFilter, false);
         btnRadio.setTextColor(getResources().getColor(R.color.ax_text, null));
         btnSleep.setTextColor(getResources().getColor(R.color.ax_text, null));
@@ -157,6 +163,13 @@ public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.L
             }
         });
         queueList.setAdapter(queueAdapter);
+        queueFilter.setOnEditorActionListener((tv, actionId, ev) -> {
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                Keyboard.release(queueFilter, mainBox);
+                return true;
+            }
+            return false;
+        });
         queueFilter.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {
@@ -174,7 +187,13 @@ public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.L
 
         for (int i = 0; i < tabs.length; i++) {
             final int idx = i;
-            tabs[i].setOnClickListener(v -> showTab(idx));
+            tabs[i].setOnClickListener(v -> {
+                if (idx == TAB_LYRICS && hub.currentIsOffline()) {
+                    Toast.makeText(this, "Mode offline: lirik dimatikan", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                showTab(idx);
+            });
         }
 
         findViewById(R.id.btnClose).setOnClickListener(v -> finish());
@@ -190,6 +209,25 @@ public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.L
         btnRepeat.setOnClickListener(v -> hub.toggleRepeat());
         btnShuffle.setOnClickListener(v -> hub.toggleShuffle());
         btnRadio.setOnClickListener(v -> hub.startRadio());
+        btnAddPlaylist.setOnClickListener(v -> {
+            Models.Track cur = hub.currentTrack();
+            if (cur != null) Dialogs.pickPlaylist(this, cur);
+        });
+        btnDownload.setOnClickListener(v -> {
+            final Models.Track cur = hub.currentTrack();
+            if (cur == null) return;
+            if (Downloads.isDownloaded(cur.videoId)) {
+                new AlertDialog.Builder(this)
+                        .setTitle("Hapus unduhan?")
+                        .setMessage(cur.title)
+                        .setPositiveButton("Hapus", (d, w) -> Downloads.remove(cur.videoId))
+                        .setNegativeButton("Batal", null)
+                        .show();
+            } else if (Downloads.progress(cur.videoId) == -2) {
+                Downloads.enqueue(this, cur);
+                Toast.makeText(this, "Mulai mengunduh…", Toast.LENGTH_SHORT).show();
+            }
+        });
         btnSleep.setOnClickListener(v -> showSleepDialog());
         btnSpeed.setOnClickListener(v -> showSpeedDialog());
         btnLike.setOnClickListener(v -> {
@@ -251,7 +289,7 @@ public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.L
     }
 
     private void tintChipIcons(int color) {
-        for (TextView chip : new TextView[]{btnRadio, btnSleep, btnSpeed}) {
+        for (TextView chip : new TextView[]{btnRadio, btnSleep, btnSpeed, btnAddPlaylist, btnDownload}) {
             for (android.graphics.drawable.Drawable d : chip.getCompoundDrawablesRelative()) {
                 if (d != null) d.setTint(color);
             }
@@ -352,15 +390,38 @@ public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.L
     protected void onStart() {
         super.onStart();
         hub.addListener(this);
+        Downloads.addListener(this);
         handler.post(tick);
         onPlayerChanged();
     }
 
     @Override
     protected void onStop() {
+        Keyboard.release(queueFilter, mainBox);
+        Downloads.removeListener(this);
         hub.removeListener(this);
         handler.removeCallbacks(tick);
         super.onStop();
+    }
+
+    @Override
+    public void onDownloadsChanged() {
+        updateDownloadButton();
+    }
+
+    private void updateDownloadButton() {
+        Models.Track cur = hub.currentTrack();
+        if (cur == null) return;
+        int p = Downloads.progress(cur.videoId);
+        boolean done = Downloads.isDownloaded(cur.videoId);
+        btnDownload.setText(done ? "Diunduh" : p == -2 ? "Unduh" : p < 0 ? "Antre" : p + "%");
+        btnDownload.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                done ? R.drawable.ic_check_circle : R.drawable.ic_download, 0, 0, 0);
+        int color = Design.tokens(this).primary;
+        for (android.graphics.drawable.Drawable d : btnDownload.getCompoundDrawablesRelative()) {
+            if (d != null) d.setTint(color);
+        }
+        btnDownload.setTextColor(done || p > -2 ? color : getResources().getColor(R.color.ax_text, null));
     }
 
     private void updateMuteIcon() {
@@ -402,7 +463,20 @@ public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.L
 
         if (tab == TAB_QUEUE) renderQueue();
 
-        if (!tr.videoId.equals(lyricsFor)) {
+        updateDownloadButton();
+        boolean offline = hub.currentIsOffline();
+        tabs[TAB_LYRICS].setAlpha(offline ? 0.4f : 1f);
+        if (tab == TAB_PLAYING) headerLabel.setText(offline ? "SEDANG DIPUTAR · OFFLINE" : HEADER[TAB_PLAYING]);
+        if (offline && tab == TAB_LYRICS) showTab(TAB_PLAYING);
+
+        if (offline) {
+            // Playlist offline: tanpa lirik
+            lyricsFor = "";
+            lyrics = null;
+            lyricsAdapter.set(null);
+            lyricsEmpty.setText("Mode offline: lirik dimatikan.");
+            lyricsEmpty.setVisibility(View.VISIBLE);
+        } else if (!tr.videoId.equals(lyricsFor)) {
             lyricsFor = tr.videoId;
             lyrics = null;
             lyricsAdapter.set(null);
@@ -451,7 +525,7 @@ public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.L
             }
             if (inPip) pipLine.setText(idx >= 0 ? lyrics.lines[idx] : "♪");
         } else if (inPip) {
-            pipLine.setText(hub.isPlaying() ? "♪" : "Dijeda");
+            pipLine.setText(hub.currentIsOffline() ? "Offline" : hub.isPlaying() ? "♪" : "Dijeda");
         }
     }
 
