@@ -14,6 +14,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -39,7 +40,7 @@ public class ListFragment extends Fragment {
     private static final String[] CHART_LABELS =
             {"Indonesia", "Pop", "Hip-Hop", "R&B", "Elektronik", "Santai", "Pesta"};
 
-    private static final String[] LIB_LABELS = {"Disukai", "Riwayat"};
+    private static final String[] LIB_LABELS = {"Disukai", "Riwayat", "Playlist", "Unduhan"};
 
     public static ListFragment newInstance(String mode) {
         ListFragment f = new ListFragment();
@@ -58,12 +59,24 @@ public class ListFragment extends Fragment {
     private TextView empty;
     private EditText searchBox;
     private RowAdapter adapter;
+    private View root;
+    private RecyclerView listView;
+    private View tagScroll;
+    private LinearLayout tagChips;
+    private PlaylistsAdapter plAdapter;
+    private RowAdapter offlineAdapter;
+    private String tagFilter = "";
+    private final Downloads.Listener dlListener = () -> {
+        if (mode.equals(MODE_LIBRARY) && isAdded() && getView() != null && selected >= 2) showLibrary();
+    };
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         View v = inflater.inflate(R.layout.fragment_list, container, false);
+        root = v;
+        v.setFocusableInTouchMode(true);
         if (getArguments() != null) mode = getArguments().getString("mode", MODE_SEARCH);
 
         TextView title = v.findViewById(R.id.title);
@@ -72,10 +85,47 @@ public class ListFragment extends Fragment {
         empty = v.findViewById(R.id.empty);
         searchBox = v.findViewById(R.id.searchBox);
         RecyclerView list = v.findViewById(R.id.list);
+        listView = list;
+        tagScroll = v.findViewById(R.id.tagScroll);
+        tagChips = v.findViewById(R.id.tagChips);
 
         adapter = new RowAdapter((all, pos) -> HomeFragment.openItem(requireContext(), all, pos));
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
         list.setAdapter(adapter);
+
+        plAdapter = new PlaylistsAdapter(new PlaylistsAdapter.Actions() {
+            @Override
+            public void onOpen(Models.Playlist p) {
+                PlaylistActivity.start(requireContext(), p.id);
+            }
+
+            @Override
+            public void onLongClick(Models.Playlist p) {
+                new AlertDialog.Builder(requireContext())
+                        .setTitle(p.name)
+                        .setItems(new String[]{"Ubah nama dan tag", "Hapus playlist"}, (d, which) -> {
+                            if (which == 0) {
+                                Dialogs.editPlaylist(requireContext(), p, () -> showLibrary());
+                            } else {
+                                new AlertDialog.Builder(requireContext())
+                                        .setTitle("Hapus playlist?")
+                                        .setMessage(p.name)
+                                        .setPositiveButton("Hapus", (dd, w) -> {
+                                            PlaylistStore.delete(p.id);
+                                            showLibrary();
+                                        })
+                                        .setNegativeButton("Batal", null)
+                                        .show();
+                            }
+                        })
+                        .show();
+            }
+        });
+        offlineAdapter = new RowAdapter((all, pos) -> {
+            List<Models.Track> tracks = new ArrayList<>();
+            for (Models.Item it : all) if (it.track != null) tracks.add(it.track);
+            PlayerHub.get(requireContext()).playQueue(tracks, pos, true);
+        });
 
         switch (mode) {
             case MODE_CHARTS:
@@ -89,9 +139,12 @@ public class ListFragment extends Fragment {
                 searchBox.setVisibility(View.VISIBLE);
                 Design.card(searchBox, false);
                 searchBox.setOnEditorActionListener((tv, actionId, ev) -> {
-                    if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                    boolean enterKey = ev != null && ev.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER
+                            && ev.getAction() == android.view.KeyEvent.ACTION_DOWN;
+                    if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE
+                            || enterKey) {
                         lastQuery = searchBox.getText().toString().trim();
-                        hideKeyboard();
+                        Keyboard.release(searchBox, root);
                         runSearch();
                         return true;
                     }
@@ -112,6 +165,7 @@ public class ListFragment extends Fragment {
     public void onResume() {
         super.onResume();
         if (mode.equals(MODE_LIBRARY) && adapter != null) showLibrary();
+        if (searchBox != null && searchBox.getVisibility() == View.VISIBLE) searchBox.clearFocus();
     }
 
     private String[] labels() {
@@ -139,11 +193,34 @@ public class ListFragment extends Fragment {
             });
             chips.addView(chip);
         }
+        if (mode.equals(MODE_LIBRARY)) {
+            TextView add = Design.chipView(c, "+ Playlist", false);
+            add.setOnClickListener(x -> Dialogs.newPlaylist(requireContext(), null, () -> {
+                selected = 2;
+                buildChips();
+                showLibrary();
+            }));
+            chips.addView(add);
+        }
     }
 
-    private void hideKeyboard() {
-        InputMethodManager imm = (InputMethodManager) requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
-        if (imm != null) imm.hideSoftInputFromWindow(searchBox.getWindowToken(), 0);
+    @Override
+    public void onStart() {
+        super.onStart();
+        Downloads.addListener(dlListener);
+    }
+
+    @Override
+    public void onStop() {
+        Downloads.removeListener(dlListener);
+        super.onStop();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        // Keluar dari app: lepas fokus supaya keyboard tidak terbuka lagi saat kembali
+        if (searchBox != null) Keyboard.release(searchBox, root);
     }
 
     private void runSearch() {
@@ -157,12 +234,71 @@ public class ListFragment extends Fragment {
         Api.search(CHART_QUERIES[selected], "songs", (result, e) -> finish(result, e));
     }
 
+    private void buildTagChips() {
+        tagChips.removeAllViews();
+        List<String> tags = PlaylistStore.tags();
+        if (tags.isEmpty()) {
+            tagScroll.setVisibility(View.GONE);
+            tagFilter = "";
+            return;
+        }
+        if (!tags.contains(tagFilter)) tagFilter = "";
+        tagScroll.setVisibility(View.VISIBLE);
+        addTagChip("Semua", "");
+        for (String t : tags) addTagChip(t, t);
+    }
+
+    private void addTagChip(String label, String value) {
+        TextView chip = Design.chipView(requireContext(), label, value.equals(tagFilter));
+        chip.setOnClickListener(x -> {
+            tagFilter = value;
+            showLibrary();
+        });
+        tagChips.addView(chip);
+    }
+
     private void showLibrary() {
+        progress.setVisibility(View.GONE);
+        if (selected == 2) {
+            listView.setAdapter(plAdapter);
+            buildTagChips();
+            List<Models.Playlist> all = PlaylistStore.all();
+            List<Models.Playlist> shown = new ArrayList<>();
+            for (Models.Playlist p : all) {
+                if (tagFilter.isEmpty() || tagFilter.equals(p.tag)) shown.add(p);
+            }
+            plAdapter.set(shown);
+            if (shown.isEmpty()) {
+                empty.setText(all.isEmpty()
+                        ? "Belum ada playlist. Ketuk \"+ Playlist\" untuk membuat, atau tahan lama pada lagu mana pun untuk menambahkannya."
+                        : "Tidak ada playlist dengan tag ini.");
+                empty.setVisibility(View.VISIBLE);
+            } else {
+                empty.setVisibility(View.GONE);
+            }
+            return;
+        }
+
+        tagScroll.setVisibility(View.GONE);
+        if (selected == 3) {
+            listView.setAdapter(offlineAdapter);
+            List<Models.Item> items = new ArrayList<>();
+            for (Models.Track t : Downloads.downloadedTracks()) items.add(Models.Item.ofTrack(t));
+            offlineAdapter.set(items);
+            if (items.isEmpty()) {
+                empty.setText("Belum ada lagu yang diunduh. Tahan lama pada lagu lalu pilih \"Unduh untuk offline\".");
+                empty.setVisibility(View.VISIBLE);
+            } else {
+                empty.setVisibility(View.GONE);
+            }
+            return;
+        }
+
+        listView.setAdapter(adapter);
         List<Models.Track> src = selected == 0 ? Prefs.liked() : Prefs.history();
         List<Models.Item> items = new ArrayList<>();
         for (Models.Track t : src) items.add(Models.Item.ofTrack(t));
         adapter.set(items);
-        progress.setVisibility(View.GONE);
         if (items.isEmpty()) {
             empty.setText(selected == 0
                     ? "Belum ada lagu yang disukai. Ketuk ikon hati pada lagu untuk menyimpannya."
