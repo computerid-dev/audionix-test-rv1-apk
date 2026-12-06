@@ -76,6 +76,9 @@ public class DetailActivity extends AppCompatActivity {
             TextView playAll = Design.chipView(this, "Putar semua", true);
             playAll.setOnClickListener(v -> PlayerHub.get(this).playQueue(detail.tracks, 0));
             playAllBox.addView(playAll);
+            TextView toPlaylist = Design.chipView(this, "Ke playlist", false);
+            toPlaylist.setOnClickListener(v -> Dialogs.pickPlaylist(this, detail.tracks));
+            playAllBox.addView(toPlaylist);
         });
     }
 }
