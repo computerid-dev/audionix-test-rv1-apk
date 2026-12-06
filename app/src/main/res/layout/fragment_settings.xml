@@ -135,6 +135,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:hint="https://nama-project.vercel.app"
+                android:imeOptions="actionDone"
                 android:inputType="textUri"
                 android:singleLine="true"
                 android:textColor="@color/ax_text"
