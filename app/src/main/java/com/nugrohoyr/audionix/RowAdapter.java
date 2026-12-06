@@ -55,7 +55,8 @@ public class RowAdapter extends RecyclerView.Adapter<RowAdapter.VH> {
         final Models.Item it = items.get(position);
         Design.card(h.itemView, false);
         h.title.setText(it.title);
-        h.subtitle.setText(it.subtitle);
+        boolean off = it.track != null && Downloads.isDownloaded(it.track.videoId);
+        h.subtitle.setText((off ? "↓ " : "") + it.subtitle);
         Img.load(h.img, it.thumbnail, "ARTIST".equals(it.kind));
 
         if (it.track != null) {
@@ -74,6 +75,11 @@ public class RowAdapter extends RecyclerView.Adapter<RowAdapter.VH> {
         h.itemView.setOnClickListener(v -> {
             int pos = h.getBindingAdapterPosition();
             if (pos != RecyclerView.NO_POSITION) onClick.onClick(items, pos);
+        });
+        h.itemView.setOnLongClickListener(v -> {
+            if (it.track == null) return false;
+            Dialogs.trackMenu(v.getContext(), it.track);
+            return true;
         });
     }
 
