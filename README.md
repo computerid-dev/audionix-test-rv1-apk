@@ -1,4 +1,4 @@
-# Audionix Android v1.5.3
+# Audionix Android v1.5.4
 
 App native Android (Java + XML, tanpa WebView). Data lagu diambil dari backend web Audionix
 (`/api/music/*`), pemutaran lewat ExoPlayer (Media3) di foreground service.
@@ -10,7 +10,7 @@ App native Android (Java + XML, tanpa WebView). Data lagu diambil dari backend w
    - Name: `AUDIONIX_API_URL`
    - Value: alamat Vercel web Audionix, contoh `https://nama-project.vercel.app` (tanpa garis miring di akhir)
 3. Tab **Actions** > Build Audionix APK > Run workflow (atau push ke `main`).
-4. Selesai: unduh artifact `Audionix-v1.5.3-debug` berisi APK, lalu pasang di HP.
+4. Selesai: unduh artifact `Audionix-v1.5.4` berisi APK, lalu pasang di HP.
 
 Kalau `AUDIONIX_API_URL` kosong, app terpasang tapi Beranda menampilkan pesan gagal memuat.
 
@@ -44,10 +44,20 @@ Tambahkan di Settings > Secrets and variables > Actions > tab **Secrets**:
 Kalau secret diisi, workflow membuat APK rilis bertanda tangan. Kalau kosong, otomatis APK debug.
 Jangan upload file `.jks` ke repo, simpan di tempat aman. Kalau hilang, update app tidak bisa menimpa versi lama.
 
-## Catatan v1.5.3 (Now Playing)
+## Catatan v1.5.4 (Now Playing)
 
 - Layar Now Playing mengikuti web: tab Playing / Lirik / Antrean, tombol video mengambang (Picture-in-Picture),
   layar ambient (ikon bulan), volume, radio, sleep timer, kecepatan putar, geser antrean.
 - Kalau muncul "Gagal memutar: ...", pesan setelah titik dua adalah penyebab aslinya.
 - Pustaka pengambil stream: NewPipeExtractor v0.26.5. YouTube sering berubah; kalau lagu mendadak gagal semua,
   naikkan versinya di `app/build.gradle` ke tag terbaru.
+
+## Playlist, tag, dan offline
+
+- Koleksi > **Playlist**: buat (`+ Playlist`), ubah nama/tag (tahan lama), hapus. Filter lewat chip tag (contoh `#armada`).
+- Isi playlist: tahan ikon garis lalu seret untuk mengurutkan, geser kiri untuk hapus.
+- Tambah lagu: tombol **Playlist** di layar pemutar, atau tahan lama pada lagu mana pun.
+- **Download bawaan**: tombol Unduh di layar pemutar, ikon unduh di baris playlist, atau menu tahan lama.
+  Memakai pengambil stream yang sama dengan pemutaran, disimpan di penyimpanan internal app.
+- **Putar offline**: dari playlist (Putar offline) atau Koleksi > Unduhan. Mode ini tanpa lirik,
+  tanpa radio otomatis, dan video mengambang hanya menampilkan sampul dan judul.
