@@ -7,6 +7,7 @@ import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
 import androidx.media3.common.Player;
 import androidx.media3.datasource.DataSource;
+import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -37,7 +38,8 @@ public class PlaybackService extends MediaSessionService {
                 .setReadTimeoutMs(20000);
 
         // Baca per potongan agar tidak diperlambat server (lihat ChunkedYtDataSource)
-        DataSource.Factory chunked = () -> new ChunkedYtDataSource(http.createDataSource());
+        DefaultDataSource.Factory defaultSource = new DefaultDataSource.Factory(this, http); // http + file offline
+        DataSource.Factory chunked = () -> new ChunkedYtDataSource(defaultSource.createDataSource());
 
         // Buffer lebih besar: jeda jaringan sesaat tidak langsung membuat musik berhenti
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
