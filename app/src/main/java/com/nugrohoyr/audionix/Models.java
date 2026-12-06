@@ -99,6 +99,22 @@ public final class Models {
         }
     }
 
+    public static final class Playlist {
+        public final String id;
+        public String name;
+        public String tag; // contoh "#armada", boleh kosong
+        public final List<Track> tracks;
+        public long updated;
+
+        public Playlist(String id, String name, String tag, List<Track> tracks, long updated) {
+            this.id = id;
+            this.name = name;
+            this.tag = tag == null ? "" : tag;
+            this.tracks = tracks;
+            this.updated = updated;
+        }
+    }
+
     public static final class Shelf {
         public final String id;
         public final String title;
