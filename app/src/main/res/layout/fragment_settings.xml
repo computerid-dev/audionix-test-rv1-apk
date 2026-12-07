@@ -116,6 +116,100 @@
 
         <TextView
             style="@style/AxSection"
+            android:text="FITUR" />
+
+        <LinearLayout
+            android:id="@+id/cardFeatures"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:id="@+id/btnIconStyle"
+                style="@style/AxLabel"
+                android:text="Gaya ikon aplikasi" />
+
+            <TextView
+                android:id="@+id/iconStyleStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/ax_text2"
+                android:textSize="12sp" />
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/swGlassBlur"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Blur kaca (desain Crystal)"
+                android:textColor="@color/ax_text"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Latar di belakang kaca diburamkan sungguhan. Lebih berat; matikan kalau HP terasa lag atau boros baterai."
+                android:textColor="@color/ax_text2"
+                android:textSize="12sp" />
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/swIsland"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Pulau musik (kapsul melayang)"
+                android:textColor="@color/ax_text"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/islandStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/ax_text2"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/btnLockLyrics"
+                style="@style/AxLabel"
+                android:layout_marginTop="16dp"
+                android:text="Lirik di layar kunci" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Ketuk untuk membuka tampilannya. Setelah terbuka, tekan tombol power: layar kunci akan menampilkan lirik dan kontrol."
+                android:textColor="@color/ax_text2"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/btnStats"
+                style="@style/AxLabel"
+                android:layout_marginTop="16dp"
+                android:text="Statistik dan streak" />
+
+            <TextView
+                android:id="@+id/btnPoster"
+                style="@style/AxLabel"
+                android:layout_marginTop="16dp"
+                android:text="Poster musik (live atau biasa)" />
+
+            <TextView
+                android:id="@+id/btnWidgetHelp"
+                style="@style/AxLabel"
+                android:layout_marginTop="16dp"
+                android:text="Widget musik" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Tahan lama di layar utama HP, pilih Widget, lalu Audionix."
+                android:textColor="@color/ax_text2"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/AxSection"
             android:text="SERVER" />
 
         <LinearLayout
