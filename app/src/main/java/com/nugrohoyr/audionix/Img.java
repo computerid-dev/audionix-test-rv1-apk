@@ -26,7 +26,7 @@ public final class Img {
             return;
         }
         int px = Design.dp(iv.getContext(), radiusDp);
-        Glide.with(iv).load(url).transform(new CenterCrop(), new RoundedCorners(px))
+        Glide.with(iv).load(url).disallowHardwareConfig().transform(new CenterCrop(), new RoundedCorners(px))
                 .placeholder(R.drawable.ic_music).into(iv);
     }
 
@@ -37,11 +37,11 @@ public final class Img {
             return;
         }
         if (circle) {
-            Glide.with(iv).load(url).transform(new CircleCrop())
+            Glide.with(iv).load(url).disallowHardwareConfig().transform(new CircleCrop())
                     .placeholder(R.drawable.ic_music).into(iv);
         } else {
             int px = Design.dp(iv.getContext(), cornerDp());
-            Glide.with(iv).load(url).transform(new CenterCrop(), new RoundedCorners(px))
+            Glide.with(iv).load(url).disallowHardwareConfig().transform(new CenterCrop(), new RoundedCorners(px))
                     .placeholder(R.drawable.ic_music).into(iv);
         }
     }
