@@ -2,6 +2,7 @@ package com.nugrohoyr.audionix;
 
 import android.app.PictureInPictureParams;
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
@@ -44,7 +45,7 @@ public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.L
 
     private ImageView art, bgArt, btnPlay, btnLike, btnRepeat, btnShuffle, btnMute, pipArt;
     private TextView title, artist, tCur, tDur, lyricsEmpty, headerLabel, btnSleep, btnSpeed, btnRadio;
-    private TextView btnAddPlaylist, btnDownload;
+    private TextView btnAddPlaylist, btnDownload, btnLockScreen, btnPoster;
     private TextView pipTitle, pipLine, aodTitle, aodArtist;
     private TextView[] tabs;
     private View pagePlayer, pageLyrics, pageQueue, mainBox, pipBox, aodBox;
@@ -99,6 +100,8 @@ public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.L
         btnRadio = findViewById(R.id.btnRadio);
         btnAddPlaylist = findViewById(R.id.btnAddPlaylist);
         btnDownload = findViewById(R.id.btnDownload);
+        btnLockScreen = findViewById(R.id.btnLockScreen);
+        btnPoster = findViewById(R.id.btnPoster);
         headerLabel = findViewById(R.id.headerLabel);
         lyricsEmpty = findViewById(R.id.lyricsEmpty);
         lyricsList = findViewById(R.id.lyrics);
@@ -131,7 +134,7 @@ public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.L
         for (int id : new int[]{R.id.btnClose, R.id.btnAod, R.id.btnPip}) Design.iconButton(findViewById(id));
         Design.card(btnLike, true);
         Design.card(btnPlay, true);
-        for (TextView chip : new TextView[]{btnRadio, btnSleep, btnSpeed, btnAddPlaylist, btnDownload}) {
+        for (TextView chip : new TextView[]{btnRadio, btnSleep, btnSpeed, btnAddPlaylist, btnDownload, btnLockScreen, btnPoster}) {
             Design.card(chip, false);
             chip.setTextColor(getResources().getColor(R.color.ax_text, null));
         }
@@ -209,6 +212,8 @@ public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.L
         btnRepeat.setOnClickListener(v -> hub.toggleRepeat());
         btnShuffle.setOnClickListener(v -> hub.toggleShuffle());
         btnRadio.setOnClickListener(v -> hub.startRadio());
+        btnLockScreen.setOnClickListener(v -> startActivity(new Intent(this, LockLyricsActivity.class)));
+        btnPoster.setOnClickListener(v -> startActivity(new Intent(this, PosterActivity.class)));
         btnAddPlaylist.setOnClickListener(v -> {
             Models.Track cur = hub.currentTrack();
             if (cur != null) Dialogs.pickPlaylist(this, cur);
@@ -289,7 +294,7 @@ public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.L
     }
 
     private void tintChipIcons(int color) {
-        for (TextView chip : new TextView[]{btnRadio, btnSleep, btnSpeed, btnAddPlaylist, btnDownload}) {
+        for (TextView chip : new TextView[]{btnRadio, btnSleep, btnSpeed, btnAddPlaylist, btnDownload, btnLockScreen, btnPoster}) {
             for (android.graphics.drawable.Drawable d : chip.getCompoundDrawablesRelative()) {
                 if (d != null) d.setTint(color);
             }
@@ -446,7 +451,7 @@ public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.L
             artFor = tr.thumbnail;
             Img.loadRounded(art, tr.thumbnail, Prefs.design().equals("neo") ? 6 : 26);
             Img.loadRounded(pipArt, tr.thumbnail, 8);
-            if (!tr.thumbnail.isEmpty()) Glide.with(this).load(tr.thumbnail).centerCrop().into(bgArt);
+            if (!tr.thumbnail.isEmpty()) Glide.with(this).load(tr.thumbnail).disallowHardwareConfig().centerCrop().into(bgArt);
         }
 
         btnPlay.setImageResource(hub.isPlaying() ? R.drawable.ic_pause : R.drawable.ic_play);
