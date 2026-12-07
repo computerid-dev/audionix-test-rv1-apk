@@ -155,6 +155,7 @@ public class ListFragment extends Fragment {
                 break;
         }
 
+        Design.dockPad(list);
         buildChips();
         if (mode.equals(MODE_CHARTS)) runCharts();
         if (mode.equals(MODE_LIBRARY)) showLibrary();
@@ -194,6 +195,13 @@ public class ListFragment extends Fragment {
             chips.addView(chip);
         }
         if (mode.equals(MODE_LIBRARY)) {
+            TextView imp = Design.chipView(c, "Impor YT", false);
+            imp.setOnClickListener(x -> Dialogs.importYt(requireContext(), () -> {
+                selected = 2;
+                buildChips();
+                showLibrary();
+            }));
+            chips.addView(imp);
             TextView add = Design.chipView(c, "+ Playlist", false);
             add.setOnClickListener(x -> Dialogs.newPlaylist(requireContext(), null, () -> {
                 selected = 2;
@@ -201,6 +209,9 @@ public class ListFragment extends Fragment {
                 showLibrary();
             }));
             chips.addView(add);
+            TextView stats = Design.chipView(c, "Statistik", false);
+            stats.setOnClickListener(x -> StatsActivity.start(requireContext()));
+            chips.addView(stats);
         }
     }
 
@@ -270,7 +281,7 @@ public class ListFragment extends Fragment {
             plAdapter.set(shown);
             if (shown.isEmpty()) {
                 empty.setText(all.isEmpty()
-                        ? "Belum ada playlist. Ketuk \"+ Playlist\" untuk membuat, atau tahan lama pada lagu mana pun untuk menambahkannya."
+                        ? "Belum ada playlist. Ketuk \"+ Playlist\" untuk membuat, \"Impor YT\" untuk memindahkan playlist dari YouTube, atau tahan lama pada lagu mana pun."
                         : "Tidak ada playlist dengan tag ini.");
                 empty.setVisibility(View.VISIBLE);
             } else {
