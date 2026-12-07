@@ -38,6 +38,71 @@ public final class Dialogs {
         return box;
     }
 
+    /** Ambil ID playlist dari link YouTube / YouTube Music, atau pakai teks apa adanya sebagai ID. */
+    public static String extractPlaylistId(String input) {
+        String t = input == null ? "" : input.trim();
+        if (t.isEmpty()) return "";
+        if (t.startsWith("http")) {
+            try {
+                String q = android.net.Uri.parse(t).getQueryParameter("list");
+                return q == null ? "" : q;
+            } catch (Exception e) {
+                return "";
+            }
+        }
+        return t;
+    }
+
+    /** Impor playlist dari YouTube Music (link atau ID) jadi playlist lokal. */
+    public static void importYt(final Context c, final Runnable onDone) {
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Design.dp(c, 22);
+        box.setPadding(pad, Design.dp(c, 8), pad, 0);
+        final EditText et = new EditText(c);
+        et.setHint("Link atau ID playlist YouTube / YT Music");
+        et.setSingleLine(true);
+        try {
+            android.content.ClipboardManager cm =
+                    (android.content.ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
+                CharSequence clip = cm.getPrimaryClip().getItemAt(0).getText();
+                if (clip != null && clip.toString().contains("list=")) et.setText(clip.toString());
+            }
+        } catch (Exception ignored) {
+            // clipboard tidak bisa dibaca: abaikan
+        }
+        box.addView(et, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        new AlertDialog.Builder(c)
+                .setTitle("Impor playlist YouTube")
+                .setMessage("Tempel link playlist (contoh: youtube.com/playlist?list=...). Playlist harus publik atau tidak publik (bukan pribadi).")
+                .setView(box)
+                .setPositiveButton("Impor", (d, w) -> {
+                    final String pid = extractPlaylistId(et.getText().toString());
+                    if (pid.isEmpty()) {
+                        Toast.makeText(c, "Link atau ID playlist tidak valid", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    Toast.makeText(c, "Mengimpor playlist…", Toast.LENGTH_SHORT).show();
+                    Api.detail("playlist", pid, (detail, e) -> {
+                        if (e != null || detail == null || detail.tracks.isEmpty()) {
+                            Toast.makeText(c, "Gagal mengimpor. Periksa link atau ID, dan pastikan playlist tidak pribadi.",
+                                    Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        String name = detail.title.isEmpty() ? "Impor " + pid.substring(0, Math.min(8, pid.length()))
+                                : detail.title;
+                        Models.Playlist pl = PlaylistStore.create(name, "#yt");
+                        int n = PlaylistStore.addTracks(pl.id, detail.tracks);
+                        Toast.makeText(c, n + " lagu diimpor ke \"" + name + "\"", Toast.LENGTH_LONG).show();
+                        if (onDone != null) onDone.run();
+                    });
+                })
+                .setNegativeButton("Batal", null)
+                .show();
+    }
+
     /** Buat playlist baru; lagu awal (boleh kosong) langsung dimasukkan. */
     public static void newPlaylist(Context c, List<Models.Track> initial, Runnable onDone) {
         final EditText[] f = new EditText[2];
