@@ -59,6 +59,35 @@ public class PlaybackService extends MediaSessionService {
                 .build();
 
         session = new MediaSession.Builder(this, player).build();
+
+        player.addListener(new Player.Listener() {
+            @Override
+            public void onIsPlayingChanged(boolean isPlaying) {
+                pushWidget();
+            }
+
+            @Override
+            public void onMediaItemTransition(@Nullable androidx.media3.common.MediaItem item, int reason) {
+                pushWidget();
+            }
+
+            @Override
+            public void onMediaMetadataChanged(androidx.media3.common.MediaMetadata md) {
+                pushWidget();
+            }
+        });
+    }
+
+    private void pushWidget() {
+        if (player == null) return;
+        androidx.media3.common.MediaItem it = player.getCurrentMediaItem();
+        if (it == null) return;
+        androidx.media3.common.MediaMetadata md = it.mediaMetadata;
+        MusicWidget.refresh(this,
+                md.title == null ? "" : md.title.toString(),
+                md.artist == null ? "" : md.artist.toString(),
+                player.isPlaying(),
+                md.artworkUri == null ? "" : md.artworkUri.toString());
     }
 
     @Nullable
