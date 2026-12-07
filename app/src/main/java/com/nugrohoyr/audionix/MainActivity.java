@@ -134,6 +134,13 @@ public class MainActivity extends AppCompatActivity implements PlayerHub.Listene
         android.view.ViewGroup.MarginLayoutParams tl = (android.view.ViewGroup.MarginLayoutParams) tabs.getLayoutParams();
         android.view.ViewGroup.MarginLayoutParams ml = (android.view.ViewGroup.MarginLayoutParams) miniPlayer.getLayoutParams();
         if (Design.isCrystal()) {
+            // Dock kaca melayang di atas konten (konten bisa bergulir di bawahnya)
+            android.view.ViewGroup overlay = findViewById(R.id.glassDock);
+            for (View dockView : new View[]{miniPlayer, tabs}) {
+                android.view.ViewGroup parent = (android.view.ViewGroup) dockView.getParent();
+                if (parent != null) parent.removeView(dockView);
+                overlay.addView(dockView);
+            }
             divider.setVisibility(View.GONE);
             int m = Design.dp(this, 12);
             tl.setMargins(m, 0, m, m);
