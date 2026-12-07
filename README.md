@@ -1,4 +1,4 @@
-# Audionix Android v1.5.4
+# Audionix Android v1.5.5
 
 App native Android (Java + XML, tanpa WebView). Data lagu diambil dari backend web Audionix
 (`/api/music/*`), pemutaran lewat ExoPlayer (Media3) di foreground service.
@@ -44,7 +44,7 @@ Tambahkan di Settings > Secrets and variables > Actions > tab **Secrets**:
 Kalau secret diisi, workflow membuat APK rilis bertanda tangan. Kalau kosong, otomatis APK debug.
 Jangan upload file `.jks` ke repo, simpan di tempat aman. Kalau hilang, update app tidak bisa menimpa versi lama.
 
-## Catatan v1.5.4 (Now Playing)
+## Catatan v1.5.4 sampai v1.5.5 (Now Playing)
 
 - Layar Now Playing mengikuti web: tab Playing / Lirik / Antrean, tombol video mengambang (Picture-in-Picture),
   layar ambient (ikon bulan), volume, radio, sleep timer, kecepatan putar, geser antrean.
@@ -61,3 +61,19 @@ Jangan upload file `.jks` ke repo, simpan di tempat aman. Kalau hilang, update a
   Memakai pengambil stream yang sama dengan pemutaran, disimpan di penyimpanan internal app.
 - **Putar offline**: dari playlist (Putar offline) atau Koleksi > Unduhan. Mode ini tanpa lirik,
   tanpa radio otomatis, dan video mengambang hanya menampilkan sampul dan judul.
+
+## Fitur v1.5.5
+
+- **Liquid glass (desain Crystal)**: dock bawah dan tombol pemutar memburamkan isi layar di belakangnya
+  secara nyata (backdrop blur), lengkap dengan kilau dan tepi terang. Bisa dimatikan di Pengaturan > FITUR > Blur kaca.
+- **Lirik di layar kunci**: Pemutar > Layar kunci (atau Pengaturan > FITUR). Setelah terbuka, tekan tombol power;
+  layar kunci menampilkan jam, lirik besar, dan kartu kontrol. Geser ke atas untuk membuka kunci.
+- **Gaya ikon app**: Pengaturan > FITUR > Gaya ikon (8 pilihan). File ikon ada di
+  `app/src/main/res/mipmap-*/ic_style_<nama>.png` dan pratinjau di `res/drawable-nodpi/preview_style_<nama>.png`.
+  Ganti file-file itu (nama sama) untuk memakai ikon sendiri.
+- **Pulau musik**: kapsul melayang di atas app lain saat musik main (butuh izin tampil di atas aplikasi lain).
+- **Statistik dan streak**: Koleksi > Statistik. Streak harian, tingkat, lagu dan artis teratas, recap tahunan.
+- **Poster musik**: Pemutar > Poster. Mode Live (bergerak halus, mengikuti kemiringan HP) atau Biasa (diam).
+  Simpan ke Galeri atau bagikan sebagai PNG. Untuk video, rekam layar saat mode Live.
+- **Widget musik**: tahan lama di layar utama HP > Widget > Audionix.
+- **Impor playlist YouTube**: Koleksi > Playlist > Impor YT (tempel link atau ID playlist).
