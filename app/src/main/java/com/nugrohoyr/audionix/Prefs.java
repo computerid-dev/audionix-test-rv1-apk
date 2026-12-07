@@ -50,6 +50,20 @@ public final class Prefs {
     public static boolean autoPopout() { return sp.getBoolean("autoPopout", false); }
     public static void setAutoPopout(boolean v) { sp.edit().putBoolean("autoPopout", v).apply(); }
 
+    public static String iconStyle() { return sp.getString("iconStyle", "default"); }
+    public static void setIconStyle(String v) { sp.edit().putString("iconStyle", v).apply(); }
+
+    /** Efek kaca Crystal dengan blur latar sungguhan (lebih berat, bisa dimatikan). */
+    public static boolean glassBlur() { return sp.getBoolean("glassBlur", true); }
+    public static void setGlassBlur(boolean v) { sp.edit().putBoolean("glassBlur", v).apply(); }
+
+    /** Pulau musik: kapsul melayang di atas app lain saat musik main. */
+    public static boolean island() { return sp.getBoolean("island", false); }
+    public static void setIsland(boolean v) { sp.edit().putBoolean("island", v).apply(); }
+
+    public static boolean streakHome() { return sp.getBoolean("streakHome", true); }
+    public static void setStreakHome(boolean v) { sp.edit().putBoolean("streakHome", v).apply(); }
+
     public static boolean autoRadio() { return sp.getBoolean("autoRadio", true); }
     public static void setAutoRadio(boolean v) { sp.edit().putBoolean("autoRadio", v).apply(); }
 
