@@ -14,6 +14,8 @@ public class AudionixApp extends Application {
         Prefs.init(this);
         PlaylistStore.init(this);
         Downloads.init(this);
+        StatsStore.init(this);
+        IslandController.init(this);
         AppCompatDelegate.setDefaultNightMode(
                 Prefs.dark() ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO);
         try {
