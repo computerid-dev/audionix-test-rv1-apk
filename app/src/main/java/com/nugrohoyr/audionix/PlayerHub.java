@@ -45,6 +45,16 @@ public final class PlayerHub {
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
     private boolean fetchingRadio = false;
     private int errorStreak = 0;
+    private long lastStatsTick = 0;
+    private final Runnable statsTick = new Runnable() {
+        @Override
+        public void run() {
+            long now = System.currentTimeMillis();
+            if (isPlaying()) StatsStore.addListened(Math.min(now - lastStatsTick, 10_000L));
+            lastStatsTick = now;
+            handler.postDelayed(this, 5000);
+        }
+    };
 
     // Sleep timer
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -72,6 +82,8 @@ public final class PlayerHub {
                 for (Runnable r : pending) r.run();
                 pending.clear();
                 notifyChanged();
+                lastStatsTick = System.currentTimeMillis();
+                handler.postDelayed(statsTick, 5000);
             } catch (Exception e) {
                 Toast.makeText(app, "Pemutar gagal tersambung: " + e.getMessage(), Toast.LENGTH_LONG).show();
             }
@@ -97,7 +109,10 @@ public final class PlayerHub {
                 if (controller != null) controller.pause();
             }
             Models.Track t = currentTrack();
-            if (t != null) Prefs.addHistory(t);
+            if (t != null) {
+                Prefs.addHistory(t);
+                StatsStore.recordPlay(t);
+            }
             maybeFetchRadio();
             notifyChanged();
         }
@@ -127,6 +142,11 @@ public final class PlayerHub {
             }
         }
     };
+
+    /** Jalankan setelah pemutar tersambung (dipakai widget dan overlay). */
+    public void runWhenReady(Runnable r) {
+        whenReady(r);
+    }
 
     private void whenReady(Runnable r) {
         if (controller != null) r.run();
