@@ -29,6 +29,18 @@
             android:textColor="@color/ax_text2"
             android:textSize="13sp" />
 
+        <TextView
+            android:id="@+id/streakPill"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:textSize="12.5sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <LinearLayout
             android:id="@+id/searchBar"
             android:layout_width="match_parent"
