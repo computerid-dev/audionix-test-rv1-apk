@@ -12,6 +12,18 @@ import androidx.recyclerview.widget.RecyclerView;
 public class LyricsAdapter extends RecyclerView.Adapter<LyricsAdapter.VH> {
     private String[] lines = new String[0];
     private int active = -1;
+    private float textSp = 20f;
+    private boolean onDark = false;
+
+    /** Untuk latar gelap tetap (layar kunci): teks putih, tidak mengikuti tema. */
+    public void setOnDark(boolean v) {
+        onDark = v;
+    }
+
+    public void setTextSizeSp(float sp) {
+        textSp = sp;
+        notifyDataSetChanged();
+    }
 
     public void set(String[] newLines) {
         lines = newLines == null ? new String[0] : newLines;
@@ -50,10 +62,16 @@ public class LyricsAdapter extends RecyclerView.Adapter<LyricsAdapter.VH> {
     @Override
     public void onBindViewHolder(@NonNull VH h, int position) {
         h.line.setText(lines[position]);
+        h.line.setTextSize(textSp);
         boolean on = position == active;
         int primary = Design.tokens(h.line.getContext()).primary;
-        h.line.setTextColor(on ? primary : h.line.getResources().getColor(R.color.ax_text2, null));
-        h.line.setAlpha(on ? 1f : 0.75f);
+        if (onDark) {
+            h.line.setTextColor(on ? android.graphics.Color.WHITE : 0x8CFFFFFF);
+            h.line.setAlpha(1f);
+        } else {
+            h.line.setTextColor(on ? primary : h.line.getResources().getColor(R.color.ax_text2, null));
+            h.line.setAlpha(on ? 1f : 0.75f);
+        }
     }
 
     @Override
