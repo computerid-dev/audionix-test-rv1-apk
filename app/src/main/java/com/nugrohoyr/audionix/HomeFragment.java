@@ -48,6 +48,15 @@ public class HomeFragment extends Fragment {
         Design.card(searchBar, false);
         searchBar.setOnClickListener(x -> ((MainActivity) requireActivity()).select(MainActivity.TAB_SEARCH));
 
+        TextView pill = v.findViewById(R.id.streakPill);
+        int streak = StatsStore.currentStreak();
+        if (Prefs.streakHome() && streak > 0) {
+            pill.setText("Streak " + streak + " hari · " + StatsStore.tierName(streak));
+            Design.chip(pill, true);
+            pill.setVisibility(View.VISIBLE);
+            pill.setOnClickListener(x -> StatsActivity.start(requireContext()));
+        }
+        Design.dockPad(v);
         buildChips();
         load();
         return v;
