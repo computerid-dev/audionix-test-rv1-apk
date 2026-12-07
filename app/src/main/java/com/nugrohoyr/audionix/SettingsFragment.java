@@ -34,6 +34,7 @@ public class SettingsFragment extends Fragment {
             "https://wa.me/6281522851050?text=saya%20butuh%20bantuan%20pada%20aplikasi%20Audionix";
 
     private TextView batteryStatus;
+    private TextView islandStatus;
     private android.widget.EditText serverField;
     private View rootView;
 
@@ -48,6 +49,7 @@ public class SettingsFragment extends Fragment {
 
         Design.card(v.findViewById(R.id.cardAppearance), false);
         Design.card(v.findViewById(R.id.cardPlayer), false);
+        Design.card(v.findViewById(R.id.cardFeatures), false);
         Design.card(v.findViewById(R.id.cardServer), false);
         Design.card(v.findViewById(R.id.cardDev), false);
         Design.card(v.findViewById(R.id.cardAbout), false);
@@ -90,6 +92,46 @@ public class SettingsFragment extends Fragment {
         popout.setChecked(Prefs.autoPopout());
         popout.setOnCheckedChangeListener((b, checked) -> Prefs.setAutoPopout(checked));
 
+        // --- Fitur tambahan ---
+        islandStatus = v.findViewById(R.id.islandStatus);
+        final TextView iconStatus = v.findViewById(R.id.iconStyleStatus);
+        iconStatus.setText("Sekarang: " + IconStyles.label(Prefs.iconStyle()));
+        v.findViewById(R.id.btnIconStyle).setOnClickListener(x ->
+                IconStyles.showPicker(requireContext(),
+                        () -> iconStatus.setText("Sekarang: " + IconStyles.label(Prefs.iconStyle()))));
+
+        SwitchCompat blur = v.findViewById(R.id.swGlassBlur);
+        blur.setChecked(Prefs.glassBlur());
+        blur.setOnCheckedChangeListener((b, checked) -> {
+            Prefs.setGlassBlur(checked);
+            requireActivity().recreate();
+        });
+
+        SwitchCompat island = v.findViewById(R.id.swIsland);
+        island.setChecked(Prefs.island());
+        island.setOnCheckedChangeListener((b, checked) -> {
+            Prefs.setIsland(checked);
+            if (checked && !IslandController.hasPermission(c)) {
+                Toast.makeText(c, "Izinkan \"Tampil di atas aplikasi lain\" untuk Audionix", Toast.LENGTH_LONG).show();
+                try {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:" + c.getPackageName())));
+                } catch (Exception ignored) {
+                    // pengaturan tidak tersedia
+                }
+            }
+            if (IslandController.get() != null) IslandController.get().refresh();
+            refreshIslandStatus(c);
+        });
+        refreshIslandStatus(c);
+
+        v.findViewById(R.id.btnLockLyrics).setOnClickListener(x ->
+                startActivity(new Intent(c, LockLyricsActivity.class)));
+        v.findViewById(R.id.btnStats).setOnClickListener(x -> StatsActivity.start(c));
+        v.findViewById(R.id.btnPoster).setOnClickListener(x -> startActivity(new Intent(c, PosterActivity.class)));
+        v.findViewById(R.id.btnWidgetHelp).setOnClickListener(x ->
+                Toast.makeText(c, "Tahan lama di layar utama, pilih Widget, lalu Audionix", Toast.LENGTH_LONG).show());
+
         batteryStatus = v.findViewById(R.id.batteryStatus);
         v.findViewById(R.id.btnBattery).setOnClickListener(x -> requestBatteryExemption(c));
         refreshBatteryStatus(c);
@@ -121,9 +163,10 @@ public class SettingsFragment extends Fragment {
         v.findViewById(R.id.btnHelp).setOnClickListener(x -> open(HELP_URL));
 
         ((TextView) v.findViewById(R.id.aboutInfo)).setText(
-                "Versi app: " + BuildConfig.VERSION_NAME + " (Audionix 1.5 / 1.5.4)\n"
+                "Versi app: " + BuildConfig.VERSION_NAME + " (Audionix 1.5 / 1.5.5)\n"
                         + "Type: Stream / #nyr-stream\n"
                         + "Developer: Nugroho Yuli Rahmadhani (Nugroho Y.R)");
+        Design.dockPad(v);
         ((TextView) v.findViewById(R.id.watermark)).setText(WATERMARK);
         return v;
     }
@@ -138,6 +181,19 @@ public class SettingsFragment extends Fragment {
     public void onResume() {
         super.onResume();
         if (batteryStatus != null) refreshBatteryStatus(requireContext());
+        refreshIslandStatus(requireContext());
+        if (IslandController.get() != null) IslandController.get().refresh();
+    }
+
+    private void refreshIslandStatus(Context c) {
+        if (islandStatus == null) return;
+        if (!Prefs.island()) {
+            islandStatus.setText("Kapsul kecil muncul di atas app lain saat musik main. Ketuk untuk membuka kartu.");
+        } else if (!IslandController.hasPermission(c)) {
+            islandStatus.setText("Izin \"Tampil di atas aplikasi lain\" belum diberikan.");
+        } else {
+            islandStatus.setText("Aktif. Tahan lama pada kapsul untuk menyembunyikannya sampai lagu berikutnya.");
+        }
     }
 
     private void setDark(boolean dark) {
