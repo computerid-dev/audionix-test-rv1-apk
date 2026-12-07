@@ -136,6 +136,25 @@ public final class Design {
 
     /** Kaca Crystal: isi tembus, kilau atas, tepi terang, bayangan lembut. */
     public static void glass(View v, float radiusDp) {
+        if (Prefs.glassBlur() && GlassDrawable.attach(v, radiusDp)) return;
+        glassSimple(v, radiusDp);
+    }
+
+    /** Ruang kosong di bawah daftar agar tidak tertutup dock kaca yang melayang. */
+    public static void dockPad(View v) {
+        if (!isCrystal()) return;
+        int inset = dp(v.getContext(), 172);
+        View target = v;
+        if (v instanceof android.widget.ScrollView && ((android.widget.ScrollView) v).getChildCount() > 0) {
+            target = ((android.widget.ScrollView) v).getChildAt(0);
+        }
+        target.setPadding(target.getPaddingLeft(), target.getPaddingTop(), target.getPaddingRight(),
+                target.getPaddingBottom() + inset);
+        if (target instanceof ViewGroup) ((ViewGroup) target).setClipToPadding(false);
+    }
+
+    /** Kaca sederhana tanpa blur (cadangan, atau untuk poster). */
+    public static void glassSimple(View v, float radiusDp) {
         Context c = v.getContext();
         boolean dark = Prefs.dark();
         float r = dp(c, radiusDp);
