@@ -448,7 +448,7 @@
                             android:gravity="center"
                             android:paddingStart="12dp"
                             android:paddingEnd="12dp"
-                            android:text="Poster"
+                            android:text="Ke list poster"
                             android:textSize="12.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
