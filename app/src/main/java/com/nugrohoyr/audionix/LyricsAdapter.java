@@ -14,6 +14,13 @@ public class LyricsAdapter extends RecyclerView.Adapter<LyricsAdapter.VH> {
     private int active = -1;
     private float textSp = 20f;
     private boolean onDark = false;
+    private float activeScale = 1f;
+
+    /** Baris aktif diperbesar (dan ditebalkan) dibanding baris lain. */
+    public void setActiveScale(float scale) {
+        activeScale = scale;
+        notifyDataSetChanged();
+    }
 
     /** Untuk latar gelap tetap (layar kunci): teks putih, tidak mengikuti tema. */
     public void setOnDark(boolean v) {
@@ -62,7 +69,10 @@ public class LyricsAdapter extends RecyclerView.Adapter<LyricsAdapter.VH> {
     @Override
     public void onBindViewHolder(@NonNull VH h, int position) {
         h.line.setText(lines[position]);
-        h.line.setTextSize(textSp);
+        h.line.setTextSize(position == active ? textSp * activeScale : textSp);
+        if (activeScale != 1f) {
+            h.line.setTypeface(null, position == active ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        }
         boolean on = position == active;
         int primary = Design.tokens(h.line.getContext()).primary;
         if (onDark) {
