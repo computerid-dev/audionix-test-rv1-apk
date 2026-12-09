@@ -1,10 +1,15 @@
 package com.nugrohoyr.audionix;
 
 import android.app.KeyguardManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -17,25 +22,33 @@ import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.request.target.CustomTarget;
+import com.bumptech.glide.request.transition.Transition;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.Locale;
 
 /**
- * Lirik di layar kunci: tampil di atas keyguard dengan jam, lirik besar, dan kartu pemutar.
- * Dibuka dari tombol "Layar kunci" di pemutar; setelah itu, menekan tombol power menampilkannya kembali.
+ * Lirik di layar kunci. Susunan: sampul + judul di kiri atas, jam bertumpuk (jam di atas menit)
+ * dan status di kanan atas, area lirik di tengah dengan baris aktif membesar, lalu kontrol,
+ * progres, dan waktu di bawah. Latar mengikuti warna sampul.
  */
 public class LockLyricsActivity extends AppCompatActivity implements PlayerHub.Listener {
     private PlayerHub hub;
-    private ImageView bg, art, play;
-    private TextView title, artist, cur, dur, empty;
+    private ImageView art, play;
+    private TextView title, artist, times, empty, status;
     private ProgressBar progress;
     private RecyclerView list;
+    private View glow;
     private LinearLayoutManager lm;
     private final LyricsAdapter adapter = new LyricsAdapter();
     private Models.Lyrics lyrics;
@@ -43,11 +56,20 @@ public class LockLyricsActivity extends AppCompatActivity implements PlayerHub.L
     private String artFor = "";
     private GestureDetector gestures;
 
+    private final BroadcastReceiver unlockReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            finish();
+        }
+    };
+
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private int statusCounter = 0;
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
             updateProgress();
+            if (statusCounter++ % 60 == 0) updateStatus();
             handler.postDelayed(this, 400);
         }
     };
@@ -57,46 +79,46 @@ public class LockLyricsActivity extends AppCompatActivity implements PlayerHub.L
         super.onCreate(savedInstanceState);
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true);
-            setTurnScreenOn(true);
         } else {
-            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
-                    | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
         }
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.BLACK);
         setContentView(R.layout.activity_lock_lyrics);
         hub = PlayerHub.get(this);
 
-        bg = findViewById(R.id.lockBg);
+        // Kunci terbuka lewat cara apa pun (geser, PIN, sidik jari, wajah): tutup tampilan ini
+        ContextCompat.registerReceiver(this, unlockReceiver, new IntentFilter(Intent.ACTION_USER_PRESENT),
+                ContextCompat.RECEIVER_NOT_EXPORTED);
+
+        glow = findViewById(R.id.lockGlow);
         art = findViewById(R.id.lockArt);
         play = findViewById(R.id.lockPlay);
         title = findViewById(R.id.lockTitle);
         artist = findViewById(R.id.lockArtist);
-        cur = findViewById(R.id.lockCur);
-        dur = findViewById(R.id.lockDur);
+        times = findViewById(R.id.lockTimes);
         empty = findViewById(R.id.lockEmpty);
+        status = findViewById(R.id.lockStatus);
         progress = findViewById(R.id.lockProgress);
         list = findViewById(R.id.lockLyrics);
+        setGlow(0xFF2E5A52);
 
-        findViewById(R.id.lockScrim).setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x66000000, 0xB3000000, 0xE6000000}));
-        for (int id : new int[]{R.id.lockPrev, R.id.lockPlay, R.id.lockNext, R.id.lockClose}) {
+        for (int id : new int[]{R.id.lockPrev, R.id.lockPlay, R.id.lockNext}) {
             ((ImageView) findViewById(id)).setColorFilter(Color.WHITE);
         }
         progress.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
-        progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x55FFFFFF));
-        Design.glass(findViewById(R.id.lockCard), 30);
+        progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x44FFFFFF));
 
         lm = new LinearLayoutManager(this);
         list.setLayoutManager(lm);
         adapter.setOnDark(true);
-        adapter.setTextSizeSp(26f);
+        adapter.setTextSizeSp(19f);
+        adapter.setActiveScale(1.5f);
         list.setAdapter(adapter);
 
         play.setOnClickListener(v -> hub.togglePlay());
         findViewById(R.id.lockNext).setOnClickListener(v -> hub.next());
         findViewById(R.id.lockPrev).setOnClickListener(v -> hub.previous());
-        findViewById(R.id.lockClose).setOnClickListener(v -> finish());
 
         gestures = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override
@@ -116,7 +138,7 @@ public class LockLyricsActivity extends AppCompatActivity implements PlayerHub.L
         return super.dispatchTouchEvent(ev);
     }
 
-    /** Geser ke atas: minta sistem membuka kunci, lalu kembali ke app. */
+    /** Geser ke atas: sistem meminta PIN, sidik jari, atau wajah; setelah berhasil kembali ke app. */
     private void unlock() {
         KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
         if (Build.VERSION.SDK_INT >= 26 && km != null && km.isKeyguardLocked()) {
@@ -134,10 +156,38 @@ public class LockLyricsActivity extends AppCompatActivity implements PlayerHub.L
         }
     }
 
+    /** Latar: cahaya radial dari warna sampul, gelap ke tepi. */
+    private void setGlow(int base) {
+        GradientDrawable g = new GradientDrawable();
+        g.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        g.setGradientCenter(0.5f, 0.45f);
+        g.setGradientRadius(getResources().getDisplayMetrics().heightPixels * 0.75f);
+        g.setColors(new int[]{blend(base, Color.WHITE, 0.12f), blend(base, Color.BLACK, 0.55f), blend(base, Color.BLACK, 0.85f)});
+        glow.setBackground(g);
+    }
+
+    private static int blend(int c, int with, float amount) {
+        int r = (int) (Color.red(c) * (1 - amount) + Color.red(with) * amount);
+        int gr = (int) (Color.green(c) * (1 - amount) + Color.green(with) * amount);
+        int b = (int) (Color.blue(c) * (1 - amount) + Color.blue(with) * amount);
+        return Color.rgb(r, gr, b);
+    }
+
+    @Override
+    protected void onDestroy() {
+        try {
+            unregisterReceiver(unlockReceiver);
+        } catch (Exception ignored) {
+            // belum terdaftar
+        }
+        super.onDestroy();
+    }
+
     @Override
     protected void onStart() {
         super.onStart();
         hub.addListener(this);
+        statusCounter = 0;
         handler.post(tick);
         onPlayerChanged();
     }
@@ -147,6 +197,17 @@ public class LockLyricsActivity extends AppCompatActivity implements PlayerHub.L
         hub.removeListener(this);
         handler.removeCallbacks(tick);
         super.onStop();
+    }
+
+    private void updateStatus() {
+        String date = new SimpleDateFormat("EEE, d MMM", new Locale("id", "ID")).format(new Date());
+        String battery = "";
+        BatteryManager bm = (BatteryManager) getSystemService(Context.BATTERY_SERVICE);
+        if (bm != null) {
+            int pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+            if (pct > 0) battery = " · " + pct + "%";
+        }
+        status.setText(date + battery);
     }
 
     @Override
@@ -160,7 +221,17 @@ public class LockLyricsActivity extends AppCompatActivity implements PlayerHub.L
             artFor = t.thumbnail;
             Img.loadRounded(art, t.thumbnail, 14);
             if (!t.thumbnail.isEmpty()) {
-                Glide.with(this).load(t.thumbnail).disallowHardwareConfig().centerCrop().into(bg);
+                Glide.with(this).asBitmap().load(t.thumbnail).override(48, 48)
+                        .into(new CustomTarget<Bitmap>() {
+                            @Override
+                            public void onResourceReady(@NonNull Bitmap bm, @Nullable Transition<? super Bitmap> tr) {
+                                setGlow(Bitmap.createScaledBitmap(bm, 1, 1, true).getPixel(0, 0));
+                            }
+
+                            @Override
+                            public void onLoadCleared(@Nullable Drawable placeholder) {
+                            }
+                        });
             }
         }
         if (hub.currentIsOffline()) {
@@ -194,17 +265,16 @@ public class LockLyricsActivity extends AppCompatActivity implements PlayerHub.L
         long d = hub.duration();
         long p = hub.position();
         progress.setProgress(d > 0 ? (int) (p * 1000 / d) : 0);
-        cur.setText(fmt(p));
-        dur.setText(fmt(d));
+        times.setText(fmt(p) + " | " + fmt(d));
         int idx = LyricsCache.activeIndex(lyrics, p);
         if (idx != adapter.getActive()) {
             adapter.setActive(idx);
-            if (idx >= 0) lm.scrollToPositionWithOffset(idx, list.getHeight() / 3);
+            if (idx >= 0) lm.scrollToPositionWithOffset(idx, Math.max(0, list.getHeight() / 2 - Design.dp(this, 48)));
         }
     }
 
     private static String fmt(long ms) {
         long s = Math.max(0, ms) / 1000;
-        return String.format(Locale.US, "%d:%02d", s / 60, s % 60);
+        return String.format(Locale.US, "%d.%02d", s / 60, s % 60);
     }
 }
