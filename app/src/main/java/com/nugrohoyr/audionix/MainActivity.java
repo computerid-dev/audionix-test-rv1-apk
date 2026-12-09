@@ -33,6 +33,7 @@ public class MainActivity extends AppCompatActivity implements PlayerHub.Listene
     private ImageView miniArt, miniPlay;
     private TextView miniTitle, miniArtist;
     private PlayerHub hub;
+    private LensDock lensDock;
     private android.widget.ProgressBar miniProgress;
     private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable progressTick = new Runnable() {
@@ -136,17 +137,33 @@ public class MainActivity extends AppCompatActivity implements PlayerHub.Listene
         if (Design.isCrystal()) {
             // Dock kaca melayang di atas konten (konten bisa bergulir di bawahnya)
             android.view.ViewGroup overlay = findViewById(R.id.glassDock);
-            for (View dockView : new View[]{miniPlayer, tabs}) {
-                android.view.ViewGroup parent = (android.view.ViewGroup) dockView.getParent();
-                if (parent != null) parent.removeView(dockView);
-                overlay.addView(dockView);
-            }
-            divider.setVisibility(View.GONE);
+            android.view.ViewGroup miniParent = (android.view.ViewGroup) miniPlayer.getParent();
+            if (miniParent != null) miniParent.removeView(miniPlayer);
+            overlay.addView(miniPlayer);
+
+            android.view.ViewGroup tabsParent = (android.view.ViewGroup) tabs.getParent();
+            if (tabsParent != null) tabsParent.removeView(tabs);
+            lensDock = new LensDock(this);
+            lensDock.attachContent(tabs);
+            lensDock.setListener(new LensDock.Listener() {
+                @Override
+                public void onPreview(int index) {
+                    highlightTabs(index);
+                }
+
+                @Override
+                public void onSelect(int index) {
+                    select(index);
+                }
+            });
+            android.widget.LinearLayout.LayoutParams dl = new android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, Design.dp(this, 62));
             int m = Design.dp(this, 12);
-            tl.setMargins(m, 0, m, m);
-            tl.height = Design.dp(this, 62);
-            tabs.setLayoutParams(tl);
-            Design.glass(tabs, 31);
+            dl.setMargins(m, 0, m, m);
+            overlay.addView(lensDock, dl);
+            tabs.setBackground(null);
+            divider.setVisibility(View.GONE);
+            Design.glass(lensDock, 31);
             ml.setMargins(m, 0, m, Design.dp(this, 10));
             miniPlayer.setLayoutParams(ml);
             Design.glass(miniPlayer, 29);
@@ -180,7 +197,7 @@ public class MainActivity extends AppCompatActivity implements PlayerHub.Listene
         for (int i = 0; i < tabViews.length; i++) {
             boolean on = i == current;
             if (crystal) {
-                if (on) Design.lens(tabIcons[i]); else tabIcons[i].setBackground(null);
+                tabIcons[i].setBackground(null);
                 tabIcons[i].setColorFilter(on ? t.primary : strong);
             } else {
                 Design.tonalPill(tabIcons[i], on);
@@ -191,6 +208,17 @@ public class MainActivity extends AppCompatActivity implements PlayerHub.Listene
         }
         ((ImageView) findViewById(R.id.btnSettings))
                 .setColorFilter(current == TAB_SETTINGS ? t.primary : getResources().getColor(R.color.ax_text, null));
+        if (crystal && lensDock != null) lensDock.setSelected(current < tabViews.length ? current : -1, true);
+    }
+
+    /** Saat kapsul diseret: tab di bawahnya ikut menyala sebelum jari dilepas. */
+    private void highlightTabs(int index) {
+        Design.Tokens t = Design.tokens(this);
+        int strong = getResources().getColor(R.color.ax_text, null);
+        for (int i = 0; i < tabViews.length; i++) {
+            tabIcons[i].setColorFilter(i == index ? t.primary : strong);
+            tabLabels[i].setTypeface(null, i == index ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        }
     }
 
     @Override
