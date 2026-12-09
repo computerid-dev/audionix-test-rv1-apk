@@ -169,18 +169,27 @@
                 android:textColor="@color/ax_text2"
                 android:textSize="12sp" />
 
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/swLockLyrics"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Lirik di layar kunci"
+                android:textColor="@color/ax_text"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/lockStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/ax_text2"
+                android:textSize="12sp" />
+
             <TextView
                 android:id="@+id/btnLockLyrics"
                 style="@style/AxLabel"
-                android:layout_marginTop="16dp"
-                android:text="Lirik di layar kunci" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Ketuk untuk membuka tampilannya. Setelah terbuka, tekan tombol power: layar kunci akan menampilkan lirik dan kontrol."
-                android:textColor="@color/ax_text2"
-                android:textSize="12sp" />
+                android:layout_marginTop="10dp"
+                android:text="Coba tampilan layar kunci" />
 
             <TextView
                 android:id="@+id/btnStats"
@@ -192,7 +201,7 @@
                 android:id="@+id/btnPoster"
                 style="@style/AxLabel"
                 android:layout_marginTop="16dp"
-                android:text="Poster musik (live atau biasa)" />
+                android:text="Poster musik (pilih lagu, foto, live atau biasa)" />
 
             <TextView
                 android:id="@+id/btnWidgetHelp"
