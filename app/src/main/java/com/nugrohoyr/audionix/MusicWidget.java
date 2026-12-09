@@ -24,12 +24,14 @@ public class MusicWidget extends AppWidgetProvider {
     public static final String ACTION_PLAY = "com.nugrohoyr.audionix.WIDGET_PLAY";
     public static final String ACTION_NEXT = "com.nugrohoyr.audionix.WIDGET_NEXT";
     public static final String ACTION_PREV = "com.nugrohoyr.audionix.WIDGET_PREV";
+    public static final String ACTION_PLAY_PLAYLIST = "com.nugrohoyr.audionix.WIDGET_PLAY_PLAYLIST";
 
     private static String title = "";
     private static String artist = "";
     private static boolean playing = false;
     private static Bitmap art = null;
     private static String artUrl = "";
+    private static String lyric = "";
 
     @Override
     public void onUpdate(Context context, AppWidgetManager mgr, int[] ids) {
@@ -45,6 +47,8 @@ public class MusicWidget extends AppWidgetProvider {
         RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget_music);
         rv.setTextViewText(R.id.wTitle, title.isEmpty() ? "Audionix" : title);
         rv.setTextViewText(R.id.wArtist, artist.isEmpty() ? "Ketuk untuk membuka" : artist);
+        rv.setTextViewText(R.id.wLyric, lyric);
+        rv.setViewVisibility(R.id.wLyric, lyric.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
         rv.setImageViewResource(R.id.wPlay, playing ? R.drawable.ic_w_pause : R.drawable.ic_w_play);
         if (art != null) rv.setImageViewBitmap(R.id.wArt, art);
         else rv.setImageViewResource(R.id.wArt, R.drawable.ic_w_music);
@@ -65,9 +69,23 @@ public class MusicWidget extends AppWidgetProvider {
         if (ids.length > 0) mgr.updateAppWidget(ids, build(c));
     }
 
+    public static boolean hasInstances(Context c) {
+        Context app = c.getApplicationContext();
+        return AppWidgetManager.getInstance(app).getAppWidgetIds(new ComponentName(app, MusicWidget.class)).length > 0;
+    }
+
+    /** Baris lirik yang sedang dinyanyikan (kosong bila tidak ada). */
+    public static void setLyric(Context c, String line) {
+        String l = line == null ? "" : line;
+        if (l.equals(lyric)) return;
+        lyric = l;
+        push(c.getApplicationContext());
+    }
+
     /** Dipanggil dari PlaybackService setiap status lagu berubah. */
     public static void refresh(final Context ctx, String t, String a, boolean isPlaying, String url) {
         final Context c = ctx.getApplicationContext();
+        if (t != null && !t.equals(title)) lyric = "";
         title = t == null ? "" : t;
         artist = a == null ? "" : a;
         playing = isPlaying;
