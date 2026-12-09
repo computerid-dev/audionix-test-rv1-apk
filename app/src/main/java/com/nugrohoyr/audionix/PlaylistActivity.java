@@ -94,7 +94,7 @@ public class PlaylistActivity extends AppCompatActivity implements Downloads.Lis
         adapter = new PlaylistTrackAdapter(playlist.tracks, new PlaylistTrackAdapter.Actions() {
             @Override
             public void onPlay(int index) {
-                PlayerHub.get(PlaylistActivity.this).playQueue(new ArrayList<>(playlist.tracks), index);
+                PlayerHub.get(PlaylistActivity.this).playQueue(new ArrayList<>(playlist.tracks), index, false, true);
             }
 
             @Override
@@ -176,7 +176,7 @@ public class PlaylistActivity extends AppCompatActivity implements Downloads.Lis
         int off = Downloads.downloadedCount(all);
 
         TextView play = Design.chipView(this, "Putar semua", true);
-        play.setOnClickListener(v -> PlayerHub.get(this).playQueue(new ArrayList<>(all), 0));
+        play.setOnClickListener(v -> PlayerHub.get(this).playQueue(new ArrayList<>(all), 0, false, true));
         actions.addView(play);
 
         if (off > 0) {
@@ -184,7 +184,7 @@ public class PlaylistActivity extends AppCompatActivity implements Downloads.Lis
             offline.setOnClickListener(v -> {
                 List<Models.Track> local = new ArrayList<>();
                 for (Models.Track t : all) if (Downloads.isDownloaded(t.videoId)) local.add(t);
-                PlayerHub.get(this).playQueue(local, 0, true);
+                PlayerHub.get(this).playQueue(local, 0, true, true);
             });
             actions.addView(offline);
         }
