@@ -104,6 +104,10 @@ public final class PlayerHub {
         @Override
         public void onMediaItemTransition(MediaItem item, int reason) {
             errorStreak = 0;
+            if (repeatState == REPEAT_ONCE) {
+                // 1x: lagu sudah diputar ulang sekali (atau pengguna pindah lagu): kembali ikut antrean
+                setRepeat(REPEAT_OFF);
+            }
             if (sleepEndOfTrack && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                 sleepEndOfTrack = false;
                 if (controller != null) controller.pause();
@@ -171,8 +175,17 @@ public final class PlayerHub {
 
     /** Lagu yang sudah diunduh diputar dari berkas lokal; bendera "offline" mematikan lirik. */
     private static MediaItem toItem(Models.Track t, boolean offline) {
+        return toItem(t, offline, false);
+    }
+
+    /**
+     * closed = antrean tertutup (dari playlist/koleksi): tidak boleh ada lagu lain yang
+     * ditambahkan otomatis oleh radio.
+     */
+    private static MediaItem toItem(Models.Track t, boolean offline, boolean closed) {
         Bundle extras = new Bundle();
         extras.putBoolean("offline", offline);
+        extras.putBoolean("closed", closed);
         MediaMetadata.Builder md = new MediaMetadata.Builder()
                 .setTitle(t.title)
                 .setArtist(t.artist)
@@ -193,6 +206,15 @@ public final class PlayerHub {
                 && it.mediaMetadata.extras.getBoolean("offline", false);
     }
 
+    private static boolean isClosedItem(MediaItem it) {
+        return it != null && it.mediaMetadata.extras != null
+                && it.mediaMetadata.extras.getBoolean("closed", false);
+    }
+
+    public boolean currentIsClosed() {
+        return controller != null && isClosedItem(controller.getCurrentMediaItem());
+    }
+
     public boolean currentIsOffline() {
         return controller != null && isOfflineItem(controller.getCurrentMediaItem());
     }
@@ -202,10 +224,14 @@ public final class PlayerHub {
     }
 
     public void playQueue(List<Models.Track> tracks, int index, boolean offline) {
+        playQueue(tracks, index, offline, false);
+    }
+
+    public void playQueue(List<Models.Track> tracks, int index, boolean offline, boolean closed) {
         if (tracks == null || tracks.isEmpty()) return;
         final int start = Math.max(0, Math.min(index, tracks.size() - 1));
         final List<MediaItem> items = new ArrayList<>();
-        for (Models.Track t : tracks) items.add(toItem(t, offline));
+        for (Models.Track t : tracks) items.add(toItem(t, offline, closed));
         whenReady(() -> {
             controller.setMediaItems(items, start, 0);
             controller.prepare();
@@ -218,7 +244,8 @@ public final class PlayerHub {
         int count = controller.getMediaItemCount();
         if (count == 0 || controller.getCurrentMediaItemIndex() < count - 2) return;
         MediaItem last = controller.getMediaItemAt(count - 1);
-        if (isOfflineItem(last)) return; // mode offline: tanpa radio otomatis
+        if (isOfflineItem(last) || isClosedItem(last)) return; // offline atau antrean playlist: tanpa radio
+        if (repeatState != REPEAT_OFF) return; // sedang mengulang: jangan tambah lagu
         fetchingRadio = true;
         Api.upNext(last.mediaId, (tracks, e) -> {
             fetchingRadio = false;
@@ -294,13 +321,33 @@ public final class PlayerHub {
         return d < 0 ? 0 : d;
     }
 
-    public boolean repeatAll() {
-        return controller != null && controller.getRepeatMode() == Player.REPEAT_MODE_ALL;
+    // ---- Mode ulangi ----
+    public static final int REPEAT_OFF = 0;  // ikuti antrean
+    public static final int REPEAT_ALL = 1;  // ulangi playlist/antrean
+    public static final int REPEAT_ONCE = 2; // ulangi lagu ini sekali, lalu lanjut
+    public static final int REPEAT_ONE = 3;  // ulangi hanya lagu ini terus-menerus
+    private int repeatState = REPEAT_OFF;
+
+    public int repeatState() {
+        return repeatState;
     }
 
-    public void toggleRepeat() {
+    public void setRepeat(int state) {
         if (controller == null) return;
-        controller.setRepeatMode(repeatAll() ? Player.REPEAT_MODE_OFF : Player.REPEAT_MODE_ALL);
+        repeatState = state;
+        switch (state) {
+            case REPEAT_ALL:
+                controller.setRepeatMode(Player.REPEAT_MODE_ALL);
+                break;
+            case REPEAT_ONCE:
+            case REPEAT_ONE:
+                controller.setRepeatMode(Player.REPEAT_MODE_ONE);
+                break;
+            default:
+                repeatState = REPEAT_OFF;
+                controller.setRepeatMode(Player.REPEAT_MODE_OFF);
+                break;
+        }
         notifyChanged();
     }
 
@@ -358,6 +405,11 @@ public final class PlayerHub {
         if (controller == null || cur == null) return;
         if (currentIsOffline()) {
             Toast.makeText(app, "Radio butuh internet, tidak tersedia di mode offline", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (currentIsClosed()) {
+            Toast.makeText(app, "Antrean mengikuti isi playlist. Putar dari pencarian untuk memakai radio.",
+                    Toast.LENGTH_LONG).show();
             return;
         }
         Toast.makeText(app, "Memulai radio…", Toast.LENGTH_SHORT).show();
