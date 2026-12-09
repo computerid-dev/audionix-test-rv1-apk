@@ -117,6 +117,11 @@ public class HomeFragment extends Fragment {
     }
 
     static void openItem(Context c, List<Models.Item> all, int pos) {
+        openItem(c, all, pos, false);
+    }
+
+    /** closed = true bila daftar ini playlist/koleksi: antrean hanya berisi lagu di daftar itu. */
+    static void openItem(Context c, List<Models.Item> all, int pos, boolean closed) {
         Models.Item it = all.get(pos);
         if (it.track != null) {
             List<Models.Track> queue = new ArrayList<>();
@@ -126,7 +131,7 @@ public class HomeFragment extends Fragment {
                 if (other == it) start = queue.size();
                 queue.add(other.track);
             }
-            PlayerHub.get(c).playQueue(queue, start);
+            PlayerHub.get(c).playQueue(queue, start, false, closed);
         } else {
             DetailActivity.start(c, it.kind, it.id, it.title);
         }
