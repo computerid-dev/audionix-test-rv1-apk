@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_desc">Widget musik Audionix: sampul, judul, dan kontrol putar</string>
+    <string name="widget_desc">Widget musik Audionix: sampul, judul, lirik, dan kontrol putar</string>
+    <string name="widget_playlists_desc">Daftar playlist Audionix: ketuk salah satu untuk langsung memutar</string>
 </resources>
