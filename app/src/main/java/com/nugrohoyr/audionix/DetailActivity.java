@@ -48,7 +48,7 @@ public class DetailActivity extends AppCompatActivity {
         titleView.setText(title == null ? "" : title);
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
 
-        final RowAdapter adapter = new RowAdapter((all, pos) -> HomeFragment.openItem(this, all, pos));
+        final RowAdapter adapter = new RowAdapter((all, pos) -> HomeFragment.openItem(this, all, pos, true));
         list.setLayoutManager(new LinearLayoutManager(this));
         list.setAdapter(adapter);
 
@@ -74,7 +74,7 @@ public class DetailActivity extends AppCompatActivity {
                 return;
             }
             TextView playAll = Design.chipView(this, "Putar semua", true);
-            playAll.setOnClickListener(v -> PlayerHub.get(this).playQueue(detail.tracks, 0));
+            playAll.setOnClickListener(v -> PlayerHub.get(this).playQueue(detail.tracks, 0, false, true));
             playAllBox.addView(playAll);
             TextView toPlaylist = Design.chipView(this, "Ke playlist", false);
             toPlaylist.setOnClickListener(v -> Dialogs.pickPlaylist(this, detail.tracks));
