@@ -149,14 +149,14 @@
         <activity android:name=".DetailActivity" android:exported="false" />
         <activity android:name=".PlaylistActivity" android:exported="false" />
         <activity android:name=".StatsActivity" android:exported="false" />
+        <activity android:name=".PosterSetupActivity" android:exported="false" />
         <activity android:name=".PosterActivity" android:exported="false" />
         <activity
             android:name=".LockLyricsActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTask"
-            android:showWhenLocked="true"
-            android:turnScreenOn="true" />
+            android:showWhenLocked="true" />
 
         <service
             android:name=".DownloadService"
@@ -182,6 +182,22 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/music_widget_info" />
         </receiver>
+
+        <receiver
+            android:name=".PlaylistWidget"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/playlist_widget_info" />
+        </receiver>
+
+        <service
+            android:name=".PlaylistWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
 
         <receiver
             android:name=".WidgetActionReceiver"
