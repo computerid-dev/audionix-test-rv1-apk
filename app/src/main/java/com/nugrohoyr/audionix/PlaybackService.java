@@ -23,6 +23,18 @@ import androidx.media3.session.MediaSessionService;
 public class PlaybackService extends MediaSessionService {
     public static final String STREAM_HOST = "https://audionix.invalid/stream?v=";
 
+    private final android.os.Handler lyricHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private Models.Lyrics widgetLyrics;
+    private String widgetLyricsFor = "";
+    private final Runnable lyricTick = new Runnable() {
+        @Override
+        public void run() {
+            if (player == null || !player.isPlaying()) return;
+            if (MusicWidget.hasInstances(PlaybackService.this)) updateWidgetLyric();
+            lyricHandler.postDelayed(this, 1500);
+        }
+    };
+
     private ExoPlayer player;
     private MediaSession session;
 
@@ -64,6 +76,8 @@ public class PlaybackService extends MediaSessionService {
             @Override
             public void onIsPlayingChanged(boolean isPlaying) {
                 pushWidget();
+                lyricHandler.removeCallbacks(lyricTick);
+                if (isPlaying) lyricHandler.post(lyricTick);
             }
 
             @Override
@@ -76,6 +90,31 @@ public class PlaybackService extends MediaSessionService {
                 pushWidget();
             }
         });
+    }
+
+    /** Menampilkan baris lirik aktif di widget musik (hanya bila widget terpasang). */
+    private void updateWidgetLyric() {
+        androidx.media3.common.MediaItem it = player.getCurrentMediaItem();
+        if (it == null) return;
+        android.os.Bundle ex = it.mediaMetadata.extras;
+        if (ex != null && ex.getBoolean("offline", false)) {
+            MusicWidget.setLyric(this, "");
+            return;
+        }
+        final String id = it.mediaId;
+        if (!id.equals(widgetLyricsFor)) {
+            widgetLyricsFor = id;
+            widgetLyrics = null;
+            MusicWidget.setLyric(this, "");
+            Models.Track t = new Models.Track(id,
+                    it.mediaMetadata.title == null ? "" : it.mediaMetadata.title.toString(),
+                    it.mediaMetadata.artist == null ? "" : it.mediaMetadata.artist.toString(), "", 0);
+            LyricsCache.get(t, (res, e) -> {
+                if (id.equals(widgetLyricsFor)) widgetLyrics = res;
+            });
+        }
+        int idx = LyricsCache.activeIndex(widgetLyrics, player.getCurrentPosition());
+        MusicWidget.setLyric(this, idx >= 0 ? widgetLyrics.lines[idx] : "");
     }
 
     private void pushWidget() {
@@ -107,6 +146,7 @@ public class PlaybackService extends MediaSessionService {
 
     @Override
     public void onDestroy() {
+        lyricHandler.removeCallbacks(lyricTick);
         if (session != null) {
             session.release();
             session = null;
