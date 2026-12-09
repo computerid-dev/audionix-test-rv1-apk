@@ -89,7 +89,7 @@ public class ListFragment extends Fragment {
         tagScroll = v.findViewById(R.id.tagScroll);
         tagChips = v.findViewById(R.id.tagChips);
 
-        adapter = new RowAdapter((all, pos) -> HomeFragment.openItem(requireContext(), all, pos));
+        adapter = new RowAdapter((all, pos) -> HomeFragment.openItem(requireContext(), all, pos, mode.equals(MODE_LIBRARY)));
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
         list.setAdapter(adapter);
 
@@ -124,7 +124,7 @@ public class ListFragment extends Fragment {
         offlineAdapter = new RowAdapter((all, pos) -> {
             List<Models.Track> tracks = new ArrayList<>();
             for (Models.Item it : all) if (it.track != null) tracks.add(it.track);
-            PlayerHub.get(requireContext()).playQueue(tracks, pos, true);
+            PlayerHub.get(requireContext()).playQueue(tracks, pos, true, true);
         });
 
         switch (mode) {
