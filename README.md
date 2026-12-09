@@ -1,4 +1,4 @@
-# Audionix Android v1.5.5
+# Audionix Android v1.5.7
 
 App native Android (Java + XML, tanpa WebView). Data lagu diambil dari backend web Audionix
 (`/api/music/*`), pemutaran lewat ExoPlayer (Media3) di foreground service.
@@ -44,7 +44,7 @@ Tambahkan di Settings > Secrets and variables > Actions > tab **Secrets**:
 Kalau secret diisi, workflow membuat APK rilis bertanda tangan. Kalau kosong, otomatis APK debug.
 Jangan upload file `.jks` ke repo, simpan di tempat aman. Kalau hilang, update app tidak bisa menimpa versi lama.
 
-## Catatan v1.5.4 sampai v1.5.5 (Now Playing)
+## Catatan v1.5.4 sampai v1.5.7 (Now Playing)
 
 - Layar Now Playing mengikuti web: tab Playing / Lirik / Antrean, tombol video mengambang (Picture-in-Picture),
   layar ambient (ikon bulan), volume, radio, sleep timer, kecepatan putar, geser antrean.
@@ -77,3 +77,30 @@ Jangan upload file `.jks` ke repo, simpan di tempat aman. Kalau hilang, update a
   Simpan ke Galeri atau bagikan sebagai PNG. Untuk video, rekam layar saat mode Live.
 - **Widget musik**: tahan lama di layar utama HP > Widget > Audionix.
 - **Impor playlist YouTube**: Koleksi > Playlist > Impor YT (tempel link atau ID playlist).
+
+## Perubahan v1.5.6
+
+- **Lirik layar kunci permanen**: Pengaturan > FITUR > sakelar "Lirik di layar kunci". Saat aktif dan musik main,
+  setiap layar mati menampilkan lirik di layar kunci. Buka kunci lewat geser, PIN, sidik jari, atau wajah.
+  Butuh izin "Tampil di atas aplikasi lain" (syarat Android agar app boleh memunculkan layar dari latar belakang).
+- **Kapsul kaca bisa digeser** (desain Crystal): sentuh dan seret di dock bawah; kapsul membesar seperti tetesan,
+  mengikuti jari, lalu menempel ke tab terdekat saat dilepas.
+- **Poster Live jadi video MP4 2 detik** (Movies/Audionix, perlu Android 10+); poster Biasa tetap 1 gambar PNG.
+- **Widget musik** sekarang menampilkan baris lirik. **Widget Playlist** (widget kedua): daftar Disukai, Unduhan,
+  dan semua playlist; ketuk salah satu untuk langsung memutar.
+
+## Perubahan v1.5.7
+
+- **Poster dibuat dari Pengaturan > FITUR > Poster musik.** Kumpulkan lagu ke "list poster" (lewat Cari, Disukai,
+  Riwayat, Playlist, atau yang sedang diputar; atau tahan lama pada lagu mana pun > Masukkan ke list poster; atau
+  tombol "Ke list poster" di layar pemutar), centang 1 sampai 6 lagu, lalu Buat poster.
+- **Foto sendiri otomatis jadi dua lapisan**: foto asli di belakang dan objek tanpa latar di depan (menutupi sebagian kartu
+  album). Pemisahan memakai ML Kit Selfie Segmentation (offline, model untuk orang). Kalau hasilnya kurang rapi, pakai
+  "Objek PNG" untuk memasang hasil potongan sendiri. Nama "Audionix" ada di tengah, di belakang objek
+  (bisa dipindah ke depan lewat chip Nama).
+- **Mode Live = video MP4 3 detik** (bisa diulang mulus), **mode Biasa = 1 gambar PNG**.
+- **Tampilan lirik layar kunci baru**: sampul dan judul kiri atas, jam bertumpuk dan status di kanan atas, lirik di tengah
+  dengan baris aktif membesar, kontrol, progres, dan waktu di bawah. Latar mengikuti warna sampul.
+- **Ulangi 4 mode**: Off (ikuti antrean), Ulangi playlist, 1x (ulangi lagu ini sekali lalu lanjut), Hanya lagu ini.
+- **Antrean playlist tertutup**: memutar dari playlist, Disukai, Riwayat, Unduhan, halaman album/playlist, atau widget playlist
+  hanya berisi lagu di daftar itu (tanpa radio otomatis). Dari Beranda, pencarian, dan Top, radio otomatis tetap jalan.
