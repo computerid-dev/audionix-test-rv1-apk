@@ -35,6 +35,7 @@ public class SettingsFragment extends Fragment {
 
     private TextView batteryStatus;
     private TextView islandStatus;
+    private TextView lockStatus;
     private android.widget.EditText serverField;
     private View rootView;
 
@@ -125,10 +126,28 @@ public class SettingsFragment extends Fragment {
         });
         refreshIslandStatus(c);
 
+        lockStatus = v.findViewById(R.id.lockStatus);
+        SwitchCompat lock = v.findViewById(R.id.swLockLyrics);
+        lock.setChecked(Prefs.lockLyrics());
+        lock.setOnCheckedChangeListener((b, checked) -> {
+            Prefs.setLockLyrics(checked);
+            if (checked && !IslandController.hasPermission(c)) {
+                Toast.makeText(c, "Izinkan \"Tampil di atas aplikasi lain\" agar layar kunci bisa menampilkan lirik",
+                        Toast.LENGTH_LONG).show();
+                try {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:" + c.getPackageName())));
+                } catch (Exception ignored) {
+                    // pengaturan tidak tersedia
+                }
+            }
+            refreshLockStatus(c);
+        });
+        refreshLockStatus(c);
         v.findViewById(R.id.btnLockLyrics).setOnClickListener(x ->
                 startActivity(new Intent(c, LockLyricsActivity.class)));
         v.findViewById(R.id.btnStats).setOnClickListener(x -> StatsActivity.start(c));
-        v.findViewById(R.id.btnPoster).setOnClickListener(x -> startActivity(new Intent(c, PosterActivity.class)));
+        v.findViewById(R.id.btnPoster).setOnClickListener(x -> startActivity(new Intent(c, PosterSetupActivity.class)));
         v.findViewById(R.id.btnWidgetHelp).setOnClickListener(x ->
                 Toast.makeText(c, "Tahan lama di layar utama, pilih Widget, lalu Audionix", Toast.LENGTH_LONG).show());
 
@@ -163,7 +182,7 @@ public class SettingsFragment extends Fragment {
         v.findViewById(R.id.btnHelp).setOnClickListener(x -> open(HELP_URL));
 
         ((TextView) v.findViewById(R.id.aboutInfo)).setText(
-                "Versi app: " + BuildConfig.VERSION_NAME + " (Audionix 1.5 / 1.5.5)\n"
+                "Versi app: " + BuildConfig.VERSION_NAME + " (Audionix 1.5 / 1.5.7)\n"
                         + "Type: Stream / #nyr-stream\n"
                         + "Developer: Nugroho Yuli Rahmadhani (Nugroho Y.R)");
         Design.dockPad(v);
@@ -182,7 +201,19 @@ public class SettingsFragment extends Fragment {
         super.onResume();
         if (batteryStatus != null) refreshBatteryStatus(requireContext());
         refreshIslandStatus(requireContext());
+        refreshLockStatus(requireContext());
         if (IslandController.get() != null) IslandController.get().refresh();
+    }
+
+    private void refreshLockStatus(Context c) {
+        if (lockStatus == null) return;
+        if (!Prefs.lockLyrics()) {
+            lockStatus.setText("Mati: layar kunci normal.");
+        } else if (!IslandController.hasPermission(c)) {
+            lockStatus.setText("Izin \"Tampil di atas aplikasi lain\" belum diberikan.");
+        } else {
+            lockStatus.setText("Aktif permanen. Selama musik main, setiap layar mati akan menampilkan lirik di layar kunci. Buka kunci dengan geser, PIN, sidik jari, atau wajah.");
+        }
     }
 
     private void refreshIslandStatus(Context c) {
