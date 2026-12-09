@@ -17,8 +17,8 @@ android {
         applicationId 'com.nugrohoyr.audionix'
         minSdk 24
         targetSdk 34
-        versionCode 155
-        versionName '1.5.5'
+        versionCode 157
+        versionName '1.5.7'
         buildConfigField 'String', 'API_BASE_URL', "\"${apiBaseUrl}\""
     }
 
@@ -70,4 +70,7 @@ dependencies {
 
     // Pengambil alamat stream audio. Kalau gagal resolve di JitPack, cek tag terbaru di github.com/TeamNewPipe/NewPipeExtractor/releases.
     implementation 'com.github.TeamNewPipe:NewPipeExtractor:v0.26.5'
+
+    // Pemisah objek dari latar foto (jalan offline di HP, model ikut di dalam app, sekitar 4,5 MB)
+    implementation 'com.google.mlkit:segmentation-selfie:16.0.0-beta6'
 }
