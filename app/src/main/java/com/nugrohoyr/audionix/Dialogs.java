@@ -168,15 +168,48 @@ public final class Dialogs {
         pickPlaylist(c, one);
     }
 
+    public interface TracksCallback {
+        void onPicked(List<Models.Track> picked);
+    }
+
+    /** Daftar lagu dengan kotak centang; hasilnya dikirim ke callback saat "Tambahkan". */
+    public static void multiPick(Context c, String title, final List<Models.Track> tracks, final TracksCallback cb) {
+        if (tracks == null || tracks.isEmpty()) {
+            Toast.makeText(c, "Tidak ada lagu di sini", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String[] items = new String[tracks.size()];
+        for (int i = 0; i < items.length; i++) items[i] = tracks.get(i).title + " · " + tracks.get(i).artist;
+        final boolean[] checked = new boolean[items.length];
+        new AlertDialog.Builder(c)
+                .setTitle(title)
+                .setMultiChoiceItems(items, checked, (d, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton("Tambahkan", (d, w) -> {
+                    List<Models.Track> picked = new ArrayList<>();
+                    for (int i = 0; i < checked.length; i++) if (checked[i]) picked.add(tracks.get(i));
+                    if (!picked.isEmpty()) cb.onPicked(picked);
+                })
+                .setNegativeButton("Batal", null)
+                .show();
+    }
+
+    public static void addToPoster(Context c, Models.Track t) {
+        boolean added = PosterStore.add(t);
+        Toast.makeText(c, added ? "Masuk list poster (" + PosterStore.list().size() + " lagu)"
+                : "Lagu sudah ada di list poster", Toast.LENGTH_SHORT).show();
+    }
+
     /** Menu tahan-lama pada sebuah lagu. */
     public static void trackMenu(Context c, Models.Track t) {
         boolean has = Downloads.isDownloaded(t.videoId);
-        String[] items = {"Tambah ke playlist", has ? "Hapus unduhan" : "Unduh untuk offline"};
+        String[] items = {"Tambah ke playlist", "Masukkan ke list poster", has ? "Hapus unduhan" : "Unduh untuk offline"};
         new AlertDialog.Builder(c)
                 .setTitle(t.title)
                 .setItems(items, (d, which) -> {
                     if (which == 0) {
                         pickPlaylist(c, t);
+                    } else if (which == 1) {
+                        addToPoster(c, t);
                     } else if (has) {
                         Downloads.remove(t.videoId);
                     } else {
