@@ -61,6 +61,10 @@ public final class Prefs {
     public static boolean island() { return sp.getBoolean("island", false); }
     public static void setIsland(boolean v) { sp.edit().putBoolean("island", v).apply(); }
 
+    /** Lirik layar kunci permanen: setiap layar mati saat musik main, layar kunci menampilkan lirik. */
+    public static boolean lockLyrics() { return sp.getBoolean("lockLyrics", false); }
+    public static void setLockLyrics(boolean v) { sp.edit().putBoolean("lockLyrics", v).apply(); }
+
     public static boolean streakHome() { return sp.getBoolean("streakHome", true); }
     public static void setStreakHome(boolean v) { sp.edit().putBoolean("streakHome", v).apply(); }
 
