@@ -131,7 +131,7 @@ public class StatsActivity extends AppCompatActivity {
             final int idx = i;
             StatsStore.SongStat s = songs.get(i);
             View row = row((i + 1) + ".  " + s.track.title, s.track.artist + " · " + s.count + "x", s.track.thumbnail, false);
-            row.setOnClickListener(v -> PlayerHub.get(this).playQueue(queue, idx));
+            row.setOnClickListener(v -> PlayerHub.get(this).playQueue(queue, idx, false, true));
             songsBox.addView(row);
         }
         for (int i = 0; i < artists.size(); i++) {
