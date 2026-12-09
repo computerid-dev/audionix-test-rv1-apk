@@ -13,11 +13,13 @@ import java.util.Locale;
 /** Penyimpanan playlist lokal (SharedPreferences, format JSON). */
 public final class PlaylistStore {
     private static SharedPreferences sp;
+    private static Context appCtx;
 
     private PlaylistStore() {}
 
     public static synchronized void init(Context c) {
-        if (sp == null) sp = c.getApplicationContext().getSharedPreferences("audionix_playlists", Context.MODE_PRIVATE);
+        appCtx = c.getApplicationContext();
+        if (sp == null) sp = appCtx.getSharedPreferences("audionix_playlists", Context.MODE_PRIVATE);
     }
 
     /** "Armada Band" -> "#armada-band". Kosong tetap kosong. */
@@ -75,6 +77,7 @@ public final class PlaylistStore {
                 arr.put(o);
             }
             sp.edit().putString("list", arr.toString()).apply();
+            if (appCtx != null) PlaylistWidget.refreshAll(appCtx);
         } catch (Exception ignored) {
             // gagal simpan: abaikan
         }
