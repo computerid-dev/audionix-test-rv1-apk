@@ -209,11 +209,14 @@ public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.L
         findViewById(R.id.btnPrev).setOnClickListener(v -> hub.previous());
         findViewById(R.id.btnRewind).setOnClickListener(v -> hub.seekBy(-10_000));
         findViewById(R.id.btnForward).setOnClickListener(v -> hub.seekBy(10_000));
-        btnRepeat.setOnClickListener(v -> hub.toggleRepeat());
+        btnRepeat.setOnClickListener(v -> showRepeatDialog());
         btnShuffle.setOnClickListener(v -> hub.toggleShuffle());
         btnRadio.setOnClickListener(v -> hub.startRadio());
         btnLockScreen.setOnClickListener(v -> startActivity(new Intent(this, LockLyricsActivity.class)));
-        btnPoster.setOnClickListener(v -> startActivity(new Intent(this, PosterActivity.class)));
+        btnPoster.setOnClickListener(v -> {
+            Models.Track cur = hub.currentTrack();
+            if (cur != null) Dialogs.addToPoster(this, cur);
+        });
         btnAddPlaylist.setOnClickListener(v -> {
             Models.Track cur = hub.currentTrack();
             if (cur != null) Dialogs.pickPlaylist(this, cur);
@@ -329,6 +332,22 @@ public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.L
                     else if (which == SLEEP_MINUTES.length) hub.setSleepEndOfTrack();
                     else hub.clearSleep();
                 })
+                .show();
+    }
+
+    private void showRepeatDialog() {
+        final String[] items = {
+                "Off (ikuti antrean)",
+                "Ulangi playlist",
+                "1× (ulangi lagu ini sekali, lalu lanjut)",
+                "Hanya lagu ini (ulangi terus)"};
+        new AlertDialog.Builder(this)
+                .setTitle("Ulangi")
+                .setSingleChoiceItems(items, hub.repeatState(), (d, which) -> {
+                    hub.setRepeat(which);
+                    d.dismiss();
+                })
+                .setNegativeButton("Tutup", null)
                 .show();
     }
 
@@ -458,7 +477,11 @@ public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.L
         boolean liked = Prefs.isLiked(tr.videoId);
         btnLike.setImageResource(liked ? R.drawable.ic_heart : R.drawable.ic_heart_outline);
         btnLike.setColorFilter(liked ? tk.primary : normal);
-        btnRepeat.setColorFilter(hub.repeatAll() ? tk.primary : normal);
+        int rs = hub.repeatState();
+        btnRepeat.setImageResource(rs == PlayerHub.REPEAT_ONCE || rs == PlayerHub.REPEAT_ONE
+                ? R.drawable.ic_repeat_one : R.drawable.ic_repeat);
+        btnRepeat.setColorFilter(rs == PlayerHub.REPEAT_OFF ? normal : tk.primary);
+        btnRepeat.setAlpha(rs == PlayerHub.REPEAT_ONCE ? 0.75f : 1f);
         btnShuffle.setColorFilter(hub.shuffle() ? tk.primary : normal);
 
         btnSleep.setText(hub.sleepLabel());
