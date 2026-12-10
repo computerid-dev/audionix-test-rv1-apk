@@ -235,6 +235,31 @@ public class MainActivity extends AppCompatActivity implements PlayerHub.Listene
         miniPlay.setImageResource(hub.isPlaying() ? R.drawable.ic_pause : R.drawable.ic_play);
     }
 
+    private boolean notifWarned = false;
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!notifWarned && hub.hasTrack()
+                && !androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+            notifWarned = true;
+            new AlertDialog.Builder(this)
+                    .setTitle("Notifikasi musik mati")
+                    .setMessage("Kontrol musik tidak muncul di panel notifikasi karena notifikasi Audionix dimatikan. "
+                            + "Nyalakan supaya musik bisa dikontrol dari panel notifikasi dan layar kunci.")
+                    .setPositiveButton("Nyalakan", (d, w) -> {
+                        try {
+                            startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                    .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+                        } catch (Exception ignored) {
+                            // pengaturan tidak tersedia
+                        }
+                    })
+                    .setNegativeButton("Nanti", null)
+                    .show();
+        }
+    }
+
     private void askNotificationPermission() {
         if (Build.VERSION.SDK_INT >= 33
                 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
