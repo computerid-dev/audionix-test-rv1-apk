@@ -1,4 +1,4 @@
-# Audionix Android v1.5.7
+# Audionix Android v1.5.8
 
 App native Android (Java + XML, tanpa WebView). Data lagu diambil dari backend web Audionix
 (`/api/music/*`), pemutaran lewat ExoPlayer (Media3) di foreground service.
@@ -44,7 +44,7 @@ Tambahkan di Settings > Secrets and variables > Actions > tab **Secrets**:
 Kalau secret diisi, workflow membuat APK rilis bertanda tangan. Kalau kosong, otomatis APK debug.
 Jangan upload file `.jks` ke repo, simpan di tempat aman. Kalau hilang, update app tidak bisa menimpa versi lama.
 
-## Catatan v1.5.4 sampai v1.5.7 (Now Playing)
+## Catatan v1.5.4 sampai v1.5.8 (Now Playing)
 
 - Layar Now Playing mengikuti web: tab Playing / Lirik / Antrean, tombol video mengambang (Picture-in-Picture),
   layar ambient (ikon bulan), volume, radio, sleep timer, kecepatan putar, geser antrean.
@@ -104,3 +104,12 @@ Jangan upload file `.jks` ke repo, simpan di tempat aman. Kalau hilang, update a
 - **Ulangi 4 mode**: Off (ikuti antrean), Ulangi playlist, 1x (ulangi lagu ini sekali lalu lanjut), Hanya lagu ini.
 - **Antrean playlist tertutup**: memutar dari playlist, Disukai, Riwayat, Unduhan, halaman album/playlist, atau widget playlist
   hanya berisi lagu di daftar itu (tanpa radio otomatis). Dari Beranda, pencarian, dan Top, radio otomatis tetap jalan.
+
+## Perubahan v1.5.8
+
+- **Lirik layar kunci**: ikon app di kanan atas, jam dan status diturunkan (lebih jauh dari pojok kanan atas layar).
+- **Setelah buka kunci (geser, sidik jari, wajah, PIN) tidak balik ke app lagi.** Tampilan lirik berjalan di tugas (task)
+  terpisah dan hanya ditutup, jadi yang muncul adalah layar terakhir sebelum HP dimatikan.
+- **Notifikasi pemutar**: saluran notifikasi sendiri ("Pemutar musik") dengan ikon Audionix, gaya media. Saat lagu berjalan
+  notifikasinya tidak bisa dihapus (termasuk "hapus semua"); saat dijeda baru bisa digeser. Pengaturan > PEMUTAR menampilkan
+  status izin notifikasi; app juga memberi tahu bila notifikasi Audionix dimatikan di HP.
