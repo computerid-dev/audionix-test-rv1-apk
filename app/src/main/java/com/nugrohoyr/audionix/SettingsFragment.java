@@ -36,6 +36,7 @@ public class SettingsFragment extends Fragment {
     private TextView batteryStatus;
     private TextView islandStatus;
     private TextView lockStatus;
+    private TextView notifStatus;
     private android.widget.EditText serverField;
     private View rootView;
 
@@ -151,6 +152,18 @@ public class SettingsFragment extends Fragment {
         v.findViewById(R.id.btnWidgetHelp).setOnClickListener(x ->
                 Toast.makeText(c, "Tahan lama di layar utama, pilih Widget, lalu Audionix", Toast.LENGTH_LONG).show());
 
+        notifStatus = v.findViewById(R.id.notifStatus);
+        v.findViewById(R.id.btnNotif).setOnClickListener(x -> {
+            try {
+                Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName());
+                startActivity(i);
+            } catch (Exception e) {
+                Toast.makeText(c, "Buka Pengaturan > Aplikasi > Audionix > Notifikasi", Toast.LENGTH_LONG).show();
+            }
+        });
+        refreshNotifStatus(c);
+
         batteryStatus = v.findViewById(R.id.batteryStatus);
         v.findViewById(R.id.btnBattery).setOnClickListener(x -> requestBatteryExemption(c));
         refreshBatteryStatus(c);
@@ -182,7 +195,7 @@ public class SettingsFragment extends Fragment {
         v.findViewById(R.id.btnHelp).setOnClickListener(x -> open(HELP_URL));
 
         ((TextView) v.findViewById(R.id.aboutInfo)).setText(
-                "Versi app: " + BuildConfig.VERSION_NAME + " (Audionix 1.5 / 1.5.7)\n"
+                "Versi app: " + BuildConfig.VERSION_NAME + " (Audionix 1.5 / 1.5.8)\n"
                         + "Type: Stream / #nyr-stream\n"
                         + "Developer: Nugroho Yuli Rahmadhani (Nugroho Y.R)");
         Design.dockPad(v);
@@ -202,7 +215,16 @@ public class SettingsFragment extends Fragment {
         if (batteryStatus != null) refreshBatteryStatus(requireContext());
         refreshIslandStatus(requireContext());
         refreshLockStatus(requireContext());
+        refreshNotifStatus(requireContext());
         if (IslandController.get() != null) IslandController.get().refresh();
+    }
+
+    private void refreshNotifStatus(Context c) {
+        if (notifStatus == null) return;
+        boolean on = androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled();
+        notifStatus.setText(on
+                ? "Aktif. Kontrol musik muncul di panel notifikasi dan layar kunci."
+                : "Notifikasi MATI, jadi kontrol musik tidak muncul di panel notifikasi. Ketuk untuk menyalakan.");
     }
 
     private void refreshLockStatus(Context c) {
