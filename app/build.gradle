@@ -17,8 +17,8 @@ android {
         applicationId 'com.nugrohoyr.audionix'
         minSdk 24
         targetSdk 34
-        versionCode 157
-        versionName '1.5.7'
+        versionCode 158
+        versionName '1.5.8'
         buildConfigField 'String', 'API_BASE_URL', "\"${apiBaseUrl}\""
     }
 
