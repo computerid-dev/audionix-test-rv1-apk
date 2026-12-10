@@ -102,6 +102,8 @@ public class LockLyricsActivity extends AppCompatActivity implements PlayerHub.L
         progress = findViewById(R.id.lockProgress);
         list = findViewById(R.id.lockLyrics);
         setGlow(0xFF2E5A52);
+        int iconRes = getResources().getIdentifier("ic_style_" + Prefs.iconStyle(), "mipmap", getPackageName());
+        ((ImageView) findViewById(R.id.lockAppIcon)).setImageResource(iconRes != 0 ? iconRes : R.mipmap.ic_launcher);
 
         for (int id : new int[]{R.id.lockPrev, R.id.lockPlay, R.id.lockNext}) {
             ((ImageView) findViewById(id)).setColorFilter(Color.WHITE);
@@ -138,16 +140,14 @@ public class LockLyricsActivity extends AppCompatActivity implements PlayerHub.L
         return super.dispatchTouchEvent(ev);
     }
 
-    /** Geser ke atas: sistem meminta PIN, sidik jari, atau wajah; setelah berhasil kembali ke app. */
+    /** Geser ke atas: sistem meminta PIN, sidik jari, atau wajah; setelah berhasil tampilan ini ditutup. */
     private void unlock() {
         KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
         if (Build.VERSION.SDK_INT >= 26 && km != null && km.isKeyguardLocked()) {
             km.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
                 @Override
                 public void onDismissSucceeded() {
-                    Intent i = new Intent(LockLyricsActivity.this, MainActivity.class);
-                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                    startActivity(i);
+                    // Hanya tutup: yang tampil lagi adalah layar terakhir sebelum HP dimatikan
                     finish();
                 }
             });
