@@ -70,6 +70,18 @@ public class PlaybackService extends MediaSessionService {
                 .setWakeMode(C.WAKE_MODE_NETWORK)
                 .build();
 
+        // Notifikasi pemutar di panel notifikasi (gaya media): saluran sendiri, ikon kecil Audionix.
+        // Selama lagu berjalan, notifikasi ini bersifat sedang berlangsung sehingga tidak bisa dihapus
+        // (termasuk lewat "hapus semua"); saat dijeda baru bisa digeser.
+        androidx.media3.session.DefaultMediaNotificationProvider notifProvider =
+                new androidx.media3.session.DefaultMediaNotificationProvider.Builder(this)
+                        .setChannelId("audionix_playback")
+                        .setChannelName(R.string.playback_channel)
+                        .setNotificationId(1001)
+                        .build();
+        notifProvider.setSmallIcon(R.drawable.ic_music);
+        setMediaNotificationProvider(notifProvider);
+
         session = new MediaSession.Builder(this, player).build();
 
         player.addListener(new Player.Listener() {
