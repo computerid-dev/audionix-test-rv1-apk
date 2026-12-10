@@ -2,4 +2,5 @@
 <resources>
     <string name="widget_desc">Widget musik Audionix: sampul, judul, lirik, dan kontrol putar</string>
     <string name="widget_playlists_desc">Daftar playlist Audionix: ketuk salah satu untuk langsung memutar</string>
+    <string name="playback_channel">Pemutar musik</string>
 </resources>
