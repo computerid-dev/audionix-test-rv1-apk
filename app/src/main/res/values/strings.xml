@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_desc">Widget musik Audionix: sampul, judul, lirik, dan kontrol putar</string>
+    <string name="widget_desc">Player 4x2 dengan lirik, progres, dan kontrol. Pilih gaya: kaca, gelap, terang, atau warna cover.</string>
+    <string name="widget_desc_11">Player 1x1: sampul dan tombol putar. Pilih gaya: kaca, gelap, terang, atau warna cover.</string>
+    <string name="widget_desc_22">Player 2x2: sampul, judul, dan kontrol. Pilih gaya: kaca, gelap, terang, atau warna cover.</string>
+    <string name="widget_desc_41">Player 4x1: satu baris dengan kontrol lengkap. Pilih gaya: kaca, gelap, terang, atau warna cover.</string>
+    <string name="widget_desc_24">Player 2x4: sampul besar, lirik, progres, dan kontrol. Pilih gaya: kaca, gelap, terang, atau warna cover.</string>
     <string name="widget_playlists_desc">Daftar playlist Audionix: ketuk salah satu untuk langsung memutar</string>
     <string name="playback_channel">Pemutar musik</string>
 </resources>
