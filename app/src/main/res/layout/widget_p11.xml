@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/wRoot" android:layout_width="match_parent" android:layout_height="match_parent">
+<ImageView android:id="@+id/wBg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/widget_bg_glass" />
+<ImageView android:id="@+id/wArt" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_margin="7dp" android:scaleType="centerCrop" android:src="@drawable/ic_w_music" />
+<ImageView android:id="@+id/wPlay" android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center" android:background="@drawable/widget_play_bg" android:padding="10dp" android:src="@drawable/ic_w_play" />
+</FrameLayout>
