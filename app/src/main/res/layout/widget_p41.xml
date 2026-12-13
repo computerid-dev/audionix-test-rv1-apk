@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/wRoot" android:layout_width="match_parent" android:layout_height="match_parent">
+<ImageView android:id="@+id/wBg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/widget_bg_glass" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal" android:padding="9dp">
+  <ImageView android:id="@+id/wArt" android:layout_width="54dp" android:layout_height="54dp" android:scaleType="centerCrop" android:src="@drawable/ic_w_music" />
+  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="10dp" android:orientation="vertical">
+    <TextView android:id="@+id/wTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:singleLine="true" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" />
+    <TextView android:id="@+id/wArtist" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:singleLine="true" android:textColor="#FFFFFF" android:textSize="12sp" />
+  </LinearLayout>
+  <ImageView android:id="@+id/wLike" android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp" android:src="@drawable/ic_w_heart_outline" />
+  <ImageView android:id="@+id/wPrev" android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp" android:src="@drawable/ic_w_prev" />
+  <ImageView android:id="@+id/wPlay" android:layout_width="40dp" android:layout_height="40dp" android:padding="8dp" android:src="@drawable/ic_w_play" />
+  <ImageView android:id="@+id/wNext" android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp" android:src="@drawable/ic_w_next" />
+</LinearLayout>
+</FrameLayout>
