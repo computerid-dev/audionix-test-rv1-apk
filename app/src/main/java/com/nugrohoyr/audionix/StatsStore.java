@@ -89,6 +89,43 @@ public final class StatsStore {
         }
     }
 
+    // ---- waktu fokus (Mode Fokus) ----
+    private static JSONObject focusMap() {
+        try {
+            return new JSONObject(sp.getString("focus", "{}"));
+        } catch (Exception e) {
+            return new JSONObject();
+        }
+    }
+
+    public static synchronized void addFocus(long ms) {
+        if (sp == null || ms < 60_000L) return;
+        try {
+            JSONObject m = focusMap();
+            String k = key(System.currentTimeMillis());
+            JSONObject d = m.optJSONObject(k);
+            if (d == null) d = new JSONObject();
+            d.put("ms", d.optLong("ms", 0) + ms);
+            d.put("n", d.optInt("n", 0) + 1);
+            m.put(k, d);
+            sp.edit().putString("focus", m.toString()).apply();
+        } catch (Exception ignored) {
+            // abaikan
+        }
+    }
+
+    public static synchronized long focusMinutesToday() {
+        if (sp == null) return 0;
+        JSONObject d = focusMap().optJSONObject(key(System.currentTimeMillis()));
+        return d == null ? 0 : d.optLong("ms", 0) / 60000L;
+    }
+
+    public static synchronized int focusSessionsToday() {
+        if (sp == null) return 0;
+        JSONObject d = focusMap().optJSONObject(key(System.currentTimeMillis()));
+        return d == null ? 0 : d.optInt("n", 0);
+    }
+
     public static synchronized void recordPlay(Models.Track t) {
         if (sp == null || t == null || t.videoId.isEmpty()) return;
         try {
