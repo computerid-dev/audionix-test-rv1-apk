@@ -25,6 +25,12 @@ public class WidgetActionReceiver extends BroadcastReceiver {
                 Toast.makeText(context, "Belum ada lagu. Buka Audionix dan pilih lagu dulu.", Toast.LENGTH_SHORT).show();
             } else if (MusicWidget.ACTION_PLAY.equals(action)) {
                 hub.togglePlay();
+            } else if (MusicWidget.ACTION_LIKE.equals(action)) {
+                Models.Track cur = hub.currentTrack();
+                if (cur != null) {
+                    Prefs.toggleLike(cur);
+                    MusicWidget.pushAll(context);
+                }
             } else if (MusicWidget.ACTION_NEXT.equals(action)) {
                 hub.next();
             } else if (MusicWidget.ACTION_PREV.equals(action)) {
