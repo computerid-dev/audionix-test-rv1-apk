@@ -8,6 +8,7 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -60,6 +61,8 @@ public class ListFragment extends Fragment {
     private EditText searchBox;
     private RowAdapter adapter;
     private View root;
+    private View historyBox;
+    private LinearLayout historyRows;
     private RecyclerView listView;
     private View tagScroll;
     private LinearLayout tagChips;
@@ -85,6 +88,8 @@ public class ListFragment extends Fragment {
         empty = v.findViewById(R.id.empty);
         searchBox = v.findViewById(R.id.searchBox);
         RecyclerView list = v.findViewById(R.id.list);
+        historyBox = v.findViewById(R.id.historyBox);
+        historyRows = v.findViewById(R.id.historyRows);
         listView = list;
         tagScroll = v.findViewById(R.id.tagScroll);
         tagChips = v.findViewById(R.id.tagChips);
@@ -145,6 +150,7 @@ public class ListFragment extends Fragment {
                             || enterKey) {
                         lastQuery = searchBox.getText().toString().trim();
                         Keyboard.release(searchBox, root);
+                        Prefs.addSearchQuery(lastQuery);
                         runSearch();
                         return true;
                     }
@@ -152,6 +158,31 @@ public class ListFragment extends Fragment {
                 });
                 empty.setText("Ketik judul lagu, artis, atau album lalu tekan cari.");
                 empty.setVisibility(View.VISIBLE);
+                searchBox.addTextChangedListener(new android.text.TextWatcher() {
+                    @Override
+                    public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+                    }
+
+                    @Override
+                    public void onTextChanged(CharSequence s, int a, int b, int c) {
+                        if (s.length() == 0) {
+                            lastQuery = "";
+                            adapter.set(new ArrayList<>());
+                            showHistory();
+                        } else {
+                            hideHistory();
+                        }
+                    }
+
+                    @Override
+                    public void afterTextChanged(android.text.Editable s) {
+                    }
+                });
+                v.findViewById(R.id.historyClear).setOnClickListener(x -> {
+                    Prefs.clearSearchHistory();
+                    showHistory();
+                });
+                showHistory();
                 break;
         }
 
@@ -320,9 +351,70 @@ public class ListFragment extends Fragment {
         }
     }
 
+    private void hideHistory() {
+        historyBox.setVisibility(View.GONE);
+    }
+
+    /** Daftar pencarian terakhir: ketuk untuk mencari lagi, silang untuk menghapus satu. */
+    private void showHistory() {
+        if (!mode.equals(MODE_SEARCH) || historyBox == null) return;
+        final List<String> history = Prefs.searchHistory();
+        historyRows.removeAllViews();
+        boolean show = Prefs.saveSearchHistory() && !history.isEmpty() && lastQuery.isEmpty();
+        historyBox.setVisibility(show ? View.VISIBLE : View.GONE);
+        empty.setVisibility(show ? View.GONE : empty.getVisibility());
+        if (!show) return;
+        Context c = requireContext();
+        for (final String q : history) {
+            LinearLayout row = new LinearLayout(c);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setPadding(Design.dp(c, 4), 0, 0, 0);
+
+            ImageView icon = new ImageView(c);
+            icon.setImageResource(R.drawable.ic_search);
+            icon.setAlpha(0.6f);
+            row.addView(icon, new LinearLayout.LayoutParams(Design.dp(c, 18), Design.dp(c, 18)));
+
+            TextView label = new TextView(c);
+            label.setText(q);
+            label.setTextSize(15);
+            label.setSingleLine(true);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            label.setTextColor(getResources().getColor(R.color.ax_text, null));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Design.dp(c, 44), 1f);
+            lp.leftMargin = Design.dp(c, 12);
+            row.addView(label, lp);
+            label.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+            ImageView del = new ImageView(c);
+            del.setImageResource(R.drawable.ic_close);
+            del.setAlpha(0.6f);
+            del.setPadding(Design.dp(c, 12), Design.dp(c, 12), Design.dp(c, 12), Design.dp(c, 12));
+            del.setOnClickListener(x -> {
+                Prefs.removeSearchQuery(q);
+                showHistory();
+            });
+            row.addView(del, new LinearLayout.LayoutParams(Design.dp(c, 44), Design.dp(c, 44)));
+
+            row.setOnClickListener(x -> {
+                searchBox.setText(q);
+                searchBox.setSelection(q.length());
+                lastQuery = q;
+                Keyboard.release(searchBox, root);
+                Prefs.addSearchQuery(q);
+                hideHistory();
+                runSearch();
+            });
+            historyRows.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    Design.dp(c, 44)));
+        }
+    }
+
     private void begin() {
         adapter.set(new ArrayList<>());
         empty.setVisibility(View.GONE);
+        hideHistory();
         progress.setVisibility(View.VISIBLE);
     }
 
