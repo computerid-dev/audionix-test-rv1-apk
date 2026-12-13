@@ -53,6 +53,10 @@ public class StatsActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.recapTitle)).setText("Recap kamu " + year);
         findViewById(R.id.recapCard).setOnClickListener(v -> showRecap(year));
 
+        final TextView mixBtn = findViewById(R.id.btnMix);
+        Design.chip(mixBtn, true);
+        mixBtn.setOnClickListener(v -> MixBuilder.buildAndShow(this, mixBtn));
+
         TextView share = findViewById(R.id.btnShare);
         Design.chip(share, true);
         share.setOnClickListener(v -> shareStreak());
