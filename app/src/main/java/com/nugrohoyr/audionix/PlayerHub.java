@@ -60,6 +60,27 @@ public final class PlayerHub {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private int sleepMinutes = 0;          // 0 = mati
     private boolean sleepEndOfTrack = false;
+    private static final long FADE_MS = 45_000L;
+    private static final int FADE_STEPS = 45;
+    private long sleepEndAt = 0;
+    private int fadeStep = 0;
+    private final Runnable fadeRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (controller == null) return;
+            fadeStep++;
+            controller.setVolume(Math.max(0f, 1f - fadeStep / (float) FADE_STEPS));
+            if (fadeStep < FADE_STEPS) {
+                handler.postDelayed(this, FADE_MS / FADE_STEPS);
+            } else {
+                controller.pause();
+                controller.setVolume(1f);
+                sleepMinutes = 0;
+                sleepEndAt = 0;
+                notifyChanged();
+            }
+        }
+    };
     private final Runnable sleepRunnable = () -> {
         if (controller != null) controller.pause();
         sleepMinutes = 0;
@@ -447,26 +468,54 @@ public final class PlayerHub {
         controller.seekTo(Math.max(0, target));
     }
 
-    public void setSleepMinutes(int minutes) {
+    private void cancelSleepTimers() {
         handler.removeCallbacks(sleepRunnable);
+        handler.removeCallbacks(fadeRunnable);
+        fadeStep = 0;
+        sleepEndAt = 0;
+        if (controller != null) controller.setVolume(1f);
+    }
+
+    /** Sleep timer: volume menurun halus selama 45 detik terakhir, lalu lagu berhenti. */
+    public void setSleepMinutes(int minutes) {
+        cancelSleepTimers();
         sleepEndOfTrack = false;
         sleepMinutes = minutes;
-        if (minutes > 0) handler.postDelayed(sleepRunnable, minutes * 60_000L);
+        if (minutes > 0) {
+            long total = minutes * 60_000L;
+            sleepEndAt = System.currentTimeMillis() + total;
+            handler.postDelayed(fadeRunnable, Math.max(0L, total - FADE_MS));
+        }
         notifyChanged();
     }
 
     public void setSleepEndOfTrack() {
-        handler.removeCallbacks(sleepRunnable);
+        cancelSleepTimers();
         sleepMinutes = 0;
         sleepEndOfTrack = true;
         notifyChanged();
     }
 
     public void clearSleep() {
-        handler.removeCallbacks(sleepRunnable);
+        cancelSleepTimers();
         sleepMinutes = 0;
         sleepEndOfTrack = false;
         notifyChanged();
+    }
+
+    /** Sisa waktu sleep timer dalam ms (0 bila tidak aktif). */
+    public long sleepRemainingMs() {
+        return sleepEndAt > 0 ? Math.max(0L, sleepEndAt - System.currentTimeMillis()) : 0L;
+    }
+
+    public void pause() {
+        if (controller != null) controller.pause();
+    }
+
+    public void play() {
+        if (controller == null) return;
+        if (controller.getPlaybackState() == Player.STATE_IDLE) controller.prepare();
+        controller.play();
     }
 
     public String sleepLabel() {
