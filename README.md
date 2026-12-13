@@ -1,4 +1,4 @@
-# Audionix Android v1.5.8
+# Audionix Android v1.5.9
 
 App native Android (Java + XML, tanpa WebView). Data lagu diambil dari backend web Audionix
 (`/api/music/*`), pemutaran lewat ExoPlayer (Media3) di foreground service.
@@ -113,3 +113,17 @@ Jangan upload file `.jks` ke repo, simpan di tempat aman. Kalau hilang, update a
 - **Notifikasi pemutar**: saluran notifikasi sendiri ("Pemutar musik") dengan ikon Audionix, gaya media. Saat lagu berjalan
   notifikasinya tidak bisa dihapus (termasuk "hapus semua"); saat dijeda baru bisa digeser. Pengaturan > PEMUTAR menampilkan
   status izin notifikasi; app juga memberi tahu bila notifikasi Audionix dimatikan di HP.
+
+## Perubahan v1.5.9
+
+- **Notifikasi pemutar tidak bisa dihapus** saat lagu jalan (ongoing, tanpa deleteIntent); menggeser notifikasi tidak lagi menghentikan lagu.
+- **Chip status di bilah status** (Android 16 ke atas): judul atau baris lirik aktif. Sakelar dan tombol izin notifikasi
+  langsung ada di Pengaturan > EKSTRA. Di HP yang belum mendukung, fitur ini tidak aktif.
+- **Widget player 5 ukuran** (1x1, 2x2, 4x1, 4x2 dengan lirik, 2x4) dengan 4 gaya: kaca, gelap, terang, warna sampul.
+- **Riwayat pencarian** di layar Cari: ketuk untuk cari lagi, hapus satu, atau hapus semua. Bisa dimatikan di Pengaturan > EKSTRA.
+- **Mode Fokus**: Pomodoro (25/5, 50/10, 15/3) dengan musik dari playlist atau yang sedang main. Fase pindah otomatis lewat alarm,
+  musik dijeda saat istirahat, menit fokus tercatat di statistik.
+- **Mix Mingguan**: playlist otomatis dari 5 lagu teratas 30 hari plus rekomendasinya (maks 40 lagu), tersimpan sebagai
+  playlist "Mix Mingguan" bertag #mix dan diganti tiap dibuat ulang. Tombol ada di Statistik dan Pengaturan.
+- **Mode Tidur**: layar hitam, jam redup, kecerahan minimum, sleep timer 15/30/45/60 menit dengan fade-out volume 45 detik terakhir.
+  Bisa dibuka dari Pengaturan atau dialog Sleep timer di pemutar.
