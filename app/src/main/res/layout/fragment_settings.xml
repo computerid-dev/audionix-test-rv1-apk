@@ -232,6 +232,85 @@
 
         <TextView
             style="@style/AxSection"
+            android:text="EKSTRA" />
+
+        <LinearLayout
+            android:id="@+id/cardExtra"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/swStatusChip"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Status musik di bilah status"
+                android:textColor="@color/ax_text"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/statusChipInfo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/ax_text2"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/btnPromoted"
+                style="@style/AxLabel"
+                android:layout_marginTop="10dp"
+                android:text="Izinkan notifikasi langsung (promoted)" />
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/swSearchHistory"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Simpan riwayat pencarian"
+                android:textColor="@color/ax_text"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/searchHistoryInfo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/ax_text2"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/btnHistoryView"
+                style="@style/AxLabel"
+                android:layout_marginTop="10dp"
+                android:text="Lihat dan hapus satu per satu" />
+
+            <TextView
+                android:id="@+id/btnHistoryClear"
+                style="@style/AxLabel"
+                android:layout_marginTop="10dp"
+                android:text="Hapus semua riwayat pencarian" />
+
+            <TextView
+                android:id="@+id/btnFocus"
+                style="@style/AxLabel"
+                android:layout_marginTop="16dp"
+                android:text="Mode Fokus (Pomodoro dengan musik)" />
+
+            <TextView
+                android:id="@+id/btnMix"
+                style="@style/AxLabel"
+                android:layout_marginTop="16dp"
+                android:text="Buat Mix Mingguan" />
+
+            <TextView
+                android:id="@+id/btnSleepMode"
+                style="@style/AxLabel"
+                android:layout_marginTop="16dp"
+                android:text="Mode Tidur (layar malam)" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/AxSection"
             android:text="SERVER" />
 
         <LinearLayout
