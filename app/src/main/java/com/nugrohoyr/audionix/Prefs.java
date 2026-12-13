@@ -68,6 +68,64 @@ public final class Prefs {
     public static boolean streakHome() { return sp.getBoolean("streakHome", true); }
     public static void setStreakHome(boolean v) { sp.edit().putBoolean("streakHome", v).apply(); }
 
+    /** Chip status musik di bilah status (Android 16 ke atas). */
+    public static boolean statusChip() { return sp.getBoolean("statusChip", true); }
+    public static void setStatusChip(boolean v) { sp.edit().putBoolean("statusChip", v).apply(); }
+
+    // Gaya widget per widget: glass | dark | light | cover
+    public static String widgetStyle(int id) { return sp.getString("wstyle_" + id, "glass"); }
+    public static void setWidgetStyle(int id, String style) { sp.edit().putString("wstyle_" + id, style).apply(); }
+    public static void removeWidgetStyle(int id) { sp.edit().remove("wstyle_" + id).apply(); }
+
+    // Riwayat pencarian
+    public static boolean saveSearchHistory() { return sp.getBoolean("saveSearchHistory", true); }
+    public static void setSaveSearchHistory(boolean v) { sp.edit().putBoolean("saveSearchHistory", v).apply(); }
+
+    public static List<String> searchHistory() {
+        List<String> out = new ArrayList<>();
+        try {
+            JSONArray arr = new JSONArray(sp.getString("searchHistory", "[]"));
+            for (int i = 0; i < arr.length(); i++) out.add(arr.optString(i));
+        } catch (Exception ignored) {
+            // data rusak: abaikan
+        }
+        return out;
+    }
+
+    public static void addSearchQuery(String q) {
+        String t = q == null ? "" : q.trim();
+        if (t.isEmpty() || !saveSearchHistory()) return;
+        List<String> list = searchHistory();
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).equalsIgnoreCase(t)) {
+                list.remove(i);
+                break;
+            }
+        }
+        list.add(0, t);
+        while (list.size() > 30) list.remove(list.size() - 1);
+        writeStrings("searchHistory", list);
+    }
+
+    public static void removeSearchQuery(String q) {
+        List<String> list = searchHistory();
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).equalsIgnoreCase(q)) {
+                list.remove(i);
+                break;
+            }
+        }
+        writeStrings("searchHistory", list);
+    }
+
+    public static void clearSearchHistory() { sp.edit().remove("searchHistory").apply(); }
+
+    private static void writeStrings(String key, List<String> list) {
+        JSONArray arr = new JSONArray();
+        for (String s : list) arr.put(s);
+        sp.edit().putString(key, arr.toString()).apply();
+    }
+
     public static boolean autoRadio() { return sp.getBoolean("autoRadio", true); }
     public static void setAutoRadio(boolean v) { sp.edit().putBoolean("autoRadio", v).apply(); }
 
