@@ -1,10 +1,14 @@
 package com.nugrohoyr.audionix;
 
+import android.app.Notification;
 import android.content.Intent;
+import android.os.Bundle;
 
 import androidx.annotation.Nullable;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.Player;
 import androidx.media3.datasource.DataSource;
 import androidx.media3.datasource.DefaultDataSource;
@@ -12,8 +16,13 @@ import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.session.CommandButton;
+import androidx.media3.session.DefaultMediaNotificationProvider;
+import androidx.media3.session.MediaNotification;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
+
+import com.google.common.collect.ImmutableList;
 
 /**
  * Pemutar musik sebagai foreground service. Selama service ini hidup dengan notifikasi media,
@@ -23,15 +32,18 @@ import androidx.media3.session.MediaSessionService;
 public class PlaybackService extends MediaSessionService {
     public static final String STREAM_HOST = "https://audionix.invalid/stream?v=";
 
-    private final android.os.Handler lyricHandler = new android.os.Handler(android.os.Looper.getMainLooper());
-    private Models.Lyrics widgetLyrics;
-    private String widgetLyricsFor = "";
-    private final Runnable lyricTick = new Runnable() {
+    private final android.os.Handler liveHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private Models.Lyrics liveLyrics;
+    private String liveLyricsFor = "";
+    private String lastLine = "";
+    private final Runnable liveTick = new Runnable() {
         @Override
         public void run() {
             if (player == null || !player.isPlaying()) return;
-            if (MusicWidget.hasInstances(PlaybackService.this)) updateWidgetLyric();
-            lyricHandler.postDelayed(this, 1500);
+            boolean widgets = MusicWidget.hasInstances(PlaybackService.this);
+            boolean chip = LiveStatus.supported() && Prefs.statusChip();
+            if (widgets || chip) updateLive(widgets, chip);
+            liveHandler.postDelayed(this, 1500);
         }
     };
 
@@ -70,17 +82,40 @@ public class PlaybackService extends MediaSessionService {
                 .setWakeMode(C.WAKE_MODE_NETWORK)
                 .build();
 
-        // Notifikasi pemutar di panel notifikasi (gaya media): saluran sendiri, ikon kecil Audionix.
-        // Selama lagu berjalan, notifikasi ini bersifat sedang berlangsung sehingga tidak bisa dihapus
-        // (termasuk lewat "hapus semua"); saat dijeda baru bisa digeser.
-        androidx.media3.session.DefaultMediaNotificationProvider notifProvider =
-                new androidx.media3.session.DefaultMediaNotificationProvider.Builder(this)
-                        .setChannelId("audionix_playback")
-                        .setChannelName(R.string.playback_channel)
-                        .setNotificationId(1001)
-                        .build();
-        notifProvider.setSmallIcon(R.drawable.ic_music);
-        setMediaNotificationProvider(notifProvider);
+        // Notifikasi pemutar: saluran sendiri + ikon kecil Audionix. Dibungkus supaya:
+        //  - saat lagu berjalan, notifikasi sedang-berlangsung dan tidak bisa dihapus (juga lewat "hapus semua")
+        //  - menghapus notifikasi (saat dijeda) TIDAK menghentikan lagu (tanpa delete intent "stop")
+        final DefaultMediaNotificationProvider base = new DefaultMediaNotificationProvider.Builder(this)
+                .setChannelId("audionix_playback")
+                .setChannelName(R.string.playback_channel)
+                .setNotificationId(1001)
+                .build();
+        base.setSmallIcon(R.drawable.ic_music);
+        setMediaNotificationProvider(new MediaNotification.Provider() {
+            @Override
+            public MediaNotification createNotification(MediaSession mediaSession,
+                                                        ImmutableList<CommandButton> customLayout,
+                                                        MediaNotification.ActionFactory actionFactory,
+                                                        MediaNotification.Provider.Callback callback) {
+                MediaNotification n = base.createNotification(mediaSession, customLayout, actionFactory, callback);
+                Notification nt = n.notification;
+                nt.deleteIntent = null;
+                Player p = mediaSession.getPlayer();
+                boolean playing = p.getPlayWhenReady() && p.getPlaybackState() != Player.STATE_ENDED
+                        && p.getPlaybackState() != Player.STATE_IDLE;
+                if (playing) {
+                    nt.flags |= Notification.FLAG_ONGOING_EVENT | Notification.FLAG_NO_CLEAR;
+                } else {
+                    nt.flags &= ~(Notification.FLAG_ONGOING_EVENT | Notification.FLAG_NO_CLEAR);
+                }
+                return n;
+            }
+
+            @Override
+            public boolean handleCustomCommand(MediaSession mediaSession, String action, Bundle extras) {
+                return base.handleCustomCommand(mediaSession, action, extras);
+            }
+        });
 
         session = new MediaSession.Builder(this, player).build();
 
@@ -88,53 +123,66 @@ public class PlaybackService extends MediaSessionService {
             @Override
             public void onIsPlayingChanged(boolean isPlaying) {
                 pushWidget();
-                lyricHandler.removeCallbacks(lyricTick);
-                if (isPlaying) lyricHandler.post(lyricTick);
+                liveHandler.removeCallbacks(liveTick);
+                if (isPlaying) {
+                    liveHandler.post(liveTick);
+                } else {
+                    LiveStatus.cancel(PlaybackService.this);
+                }
             }
 
             @Override
-            public void onMediaItemTransition(@Nullable androidx.media3.common.MediaItem item, int reason) {
+            public void onMediaItemTransition(@Nullable MediaItem item, int reason) {
+                lastLine = "";
                 pushWidget();
             }
 
             @Override
-            public void onMediaMetadataChanged(androidx.media3.common.MediaMetadata md) {
+            public void onMediaMetadataChanged(MediaMetadata md) {
                 pushWidget();
             }
         });
     }
 
-    /** Menampilkan baris lirik aktif di widget musik (hanya bila widget terpasang). */
-    private void updateWidgetLyric() {
-        androidx.media3.common.MediaItem it = player.getCurrentMediaItem();
+    /** Memperbarui lirik, progres widget, dan chip status (hanya bila dipakai). */
+    private void updateLive(boolean widgets, boolean chip) {
+        MediaItem it = player.getCurrentMediaItem();
         if (it == null) return;
-        android.os.Bundle ex = it.mediaMetadata.extras;
-        if (ex != null && ex.getBoolean("offline", false)) {
-            MusicWidget.setLyric(this, "");
-            return;
-        }
+        Bundle ex = it.mediaMetadata.extras;
+        boolean offline = ex != null && ex.getBoolean("offline", false);
         final String id = it.mediaId;
-        if (!id.equals(widgetLyricsFor)) {
-            widgetLyricsFor = id;
-            widgetLyrics = null;
-            MusicWidget.setLyric(this, "");
-            Models.Track t = new Models.Track(id,
-                    it.mediaMetadata.title == null ? "" : it.mediaMetadata.title.toString(),
-                    it.mediaMetadata.artist == null ? "" : it.mediaMetadata.artist.toString(), "", 0);
-            LyricsCache.get(t, (res, e) -> {
-                if (id.equals(widgetLyricsFor)) widgetLyrics = res;
-            });
+        String title = it.mediaMetadata.title == null ? "" : it.mediaMetadata.title.toString();
+        String artist = it.mediaMetadata.artist == null ? "" : it.mediaMetadata.artist.toString();
+
+        String line = "";
+        if (!offline) {
+            if (!id.equals(liveLyricsFor)) {
+                liveLyricsFor = id;
+                liveLyrics = null;
+                Models.Track t = new Models.Track(id, title, artist, "", 0);
+                LyricsCache.get(t, (res, e) -> {
+                    if (id.equals(liveLyricsFor)) liveLyrics = res;
+                });
+            }
+            int idx = LyricsCache.activeIndex(liveLyrics, player.getCurrentPosition());
+            if (idx >= 0) line = liveLyrics.lines[idx];
         }
-        int idx = LyricsCache.activeIndex(widgetLyrics, player.getCurrentPosition());
-        MusicWidget.setLyric(this, idx >= 0 ? widgetLyrics.lines[idx] : "");
+        if (widgets) {
+            long dur = player.getDuration();
+            MusicWidget.tick(this, player.getCurrentPosition(), dur < 0 ? 0 : dur, line);
+        }
+        if (chip && (!line.equals(lastLine) || line.isEmpty())) {
+            lastLine = line;
+            LiveStatus.update(this, line, title, artist);
+        }
     }
 
     private void pushWidget() {
         if (player == null) return;
-        androidx.media3.common.MediaItem it = player.getCurrentMediaItem();
+        MediaItem it = player.getCurrentMediaItem();
         if (it == null) return;
-        androidx.media3.common.MediaMetadata md = it.mediaMetadata;
-        MusicWidget.refresh(this,
+        MediaMetadata md = it.mediaMetadata;
+        MusicWidget.refresh(this, it.mediaId,
                 md.title == null ? "" : md.title.toString(),
                 md.artist == null ? "" : md.artist.toString(),
                 player.isPlaying(),
@@ -158,7 +206,8 @@ public class PlaybackService extends MediaSessionService {
 
     @Override
     public void onDestroy() {
-        lyricHandler.removeCallbacks(lyricTick);
+        liveHandler.removeCallbacks(liveTick);
+        LiveStatus.cancel(this);
         if (session != null) {
             session.release();
             session = null;
