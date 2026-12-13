@@ -52,6 +52,7 @@ public class SettingsFragment extends Fragment {
         Design.card(v.findViewById(R.id.cardAppearance), false);
         Design.card(v.findViewById(R.id.cardPlayer), false);
         Design.card(v.findViewById(R.id.cardFeatures), false);
+        Design.card(v.findViewById(R.id.cardExtra), false);
         Design.card(v.findViewById(R.id.cardServer), false);
         Design.card(v.findViewById(R.id.cardDev), false);
         Design.card(v.findViewById(R.id.cardAbout), false);
@@ -164,6 +165,8 @@ public class SettingsFragment extends Fragment {
         });
         refreshNotifStatus(c);
 
+        setupExtra(v, c);
+
         batteryStatus = v.findViewById(R.id.batteryStatus);
         v.findViewById(R.id.btnBattery).setOnClickListener(x -> requestBatteryExemption(c));
         refreshBatteryStatus(c);
@@ -195,12 +198,75 @@ public class SettingsFragment extends Fragment {
         v.findViewById(R.id.btnHelp).setOnClickListener(x -> open(HELP_URL));
 
         ((TextView) v.findViewById(R.id.aboutInfo)).setText(
-                "Versi app: " + BuildConfig.VERSION_NAME + " (Audionix 1.5 / 1.5.8)\n"
+                "Versi app: " + BuildConfig.VERSION_NAME + " (Audionix 1.5 / 1.5.9)\n"
                         + "Type: Stream / #nyr-stream\n"
                         + "Developer: Nugroho Yuli Rahmadhani (Nugroho Y.R)");
         Design.dockPad(v);
         ((TextView) v.findViewById(R.id.watermark)).setText(WATERMARK);
         return v;
+    }
+
+    private void setupExtra(View v, Context c) {
+        SwitchCompat chip = v.findViewById(R.id.swStatusChip);
+        final TextView chipInfo = v.findViewById(R.id.statusChipInfo);
+        chip.setChecked(Prefs.statusChip());
+        chipInfo.setText(LiveStatus.supported()
+                ? "Judul atau lirik tampil sebagai chip di bilah status."
+                : "Hanya jalan di Android 16 ke atas. HP ini belum mendukung.");
+        chip.setOnCheckedChangeListener((b, checked) -> {
+            Prefs.setStatusChip(checked);
+            if (!checked) LiveStatus.cancel(c);
+        });
+        v.findViewById(R.id.btnPromoted).setOnClickListener(x -> {
+            try {
+                startActivity(new Intent("android.settings.MANAGE_APP_PROMOTED_NOTIFICATIONS")
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName()));
+            } catch (Exception e) {
+                try {
+                    startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName()));
+                } catch (Exception e2) {
+                    Toast.makeText(c, "Buka Pengaturan > Aplikasi > Audionix > Notifikasi", Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+
+        final TextView histInfo = v.findViewById(R.id.searchHistoryInfo);
+        SwitchCompat hist = v.findViewById(R.id.swSearchHistory);
+        hist.setChecked(Prefs.saveSearchHistory());
+        hist.setOnCheckedChangeListener((b, checked) -> Prefs.setSaveSearchHistory(checked));
+        refreshHistoryInfo(histInfo);
+        v.findViewById(R.id.btnHistoryView).setOnClickListener(x -> showHistoryDialog(c, histInfo));
+        v.findViewById(R.id.btnHistoryClear).setOnClickListener(x -> {
+            Prefs.clearSearchHistory();
+            refreshHistoryInfo(histInfo);
+            Toast.makeText(c, "Riwayat pencarian dihapus", Toast.LENGTH_SHORT).show();
+        });
+
+        v.findViewById(R.id.btnFocus).setOnClickListener(x -> startActivity(new Intent(c, FocusActivity.class)));
+        v.findViewById(R.id.btnSleepMode).setOnClickListener(x -> startActivity(new Intent(c, SleepModeActivity.class)));
+        final TextView mixBtn = v.findViewById(R.id.btnMix);
+        mixBtn.setOnClickListener(x -> MixBuilder.buildAndShow(c, mixBtn));
+    }
+
+    private static void refreshHistoryInfo(TextView t) {
+        t.setText(Prefs.searchHistory().size() + " pencarian tersimpan");
+    }
+
+    private void showHistoryDialog(Context c, final TextView histInfo) {
+        final java.util.List<String> list = Prefs.searchHistory();
+        if (list.isEmpty()) {
+            Toast.makeText(c, "Belum ada riwayat pencarian", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new androidx.appcompat.app.AlertDialog.Builder(c)
+                .setTitle("Ketuk satu untuk menghapus")
+                .setItems(list.toArray(new String[0]), (d, which) -> {
+                    Prefs.removeSearchQuery(list.get(which));
+                    refreshHistoryInfo(histInfo);
+                })
+                .setNegativeButton("Tutup", null)
+                .show();
     }
 
     @Override
