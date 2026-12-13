@@ -2,6 +2,7 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_playlists_desc"
     android:initialLayout="@layout/widget_playlists"
+    android:previewImage="@drawable/preview_widget_playlists"
     android:minWidth="250dp"
     android:minHeight="180dp"
     android:resizeMode="horizontal|vertical"
