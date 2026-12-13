@@ -321,16 +321,18 @@ public class NowPlayingActivity extends AppCompatActivity implements PlayerHub.L
     }
 
     private void showSleepDialog() {
-        String[] items = new String[SLEEP_MINUTES.length + 2];
+        String[] items = new String[SLEEP_MINUTES.length + 3];
         for (int i = 0; i < SLEEP_MINUTES.length; i++) items[i] = SLEEP_MINUTES[i] + " menit";
         items[SLEEP_MINUTES.length] = "Akhir lagu ini";
         items[SLEEP_MINUTES.length + 1] = "Matikan sleep timer";
+        items[SLEEP_MINUTES.length + 2] = "Mode tidur (layar malam)";
         new AlertDialog.Builder(this)
                 .setTitle("Sleep timer")
                 .setItems(items, (d, which) -> {
                     if (which < SLEEP_MINUTES.length) hub.setSleepMinutes(SLEEP_MINUTES[which]);
                     else if (which == SLEEP_MINUTES.length) hub.setSleepEndOfTrack();
-                    else hub.clearSleep();
+                    else if (which == SLEEP_MINUTES.length + 1) hub.clearSleep();
+                    else startActivity(new android.content.Intent(this, SleepModeActivity.class));
                 })
                 .show();
     }
