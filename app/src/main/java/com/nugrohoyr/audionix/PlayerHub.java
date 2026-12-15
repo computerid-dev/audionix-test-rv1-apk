@@ -154,17 +154,15 @@ public final class PlayerHub {
             String msg = root.getMessage() == null ? error.getErrorCodeName() : root.getMessage();
             if (msg.length() > 180) msg = msg.substring(0, 180) + "…";
             errorStreak++;
-            if (errorStreak >= 3) {
-                Toast.makeText(app, "Gagal memutar: " + msg, Toast.LENGTH_LONG).show();
-                errorStreak = 0;
-                return;
-            }
-            Toast.makeText(app, "Gagal memutar: " + msg, Toast.LENGTH_LONG).show();
-            if (controller != null) {
-                if (controller.hasNextMediaItem()) controller.seekToNextMediaItem();
+            if (errorStreak == 1 && controller != null) {
+                // Coba ulang lagu yang sama sekali (alamat stream kandidat lain dipilih otomatis)
                 controller.prepare();
                 controller.play();
+                return;
             }
+            // Gagal lagi: berhenti di lagu ini dan beri tahu, jangan loncat ke lagu lain sendiri
+            Toast.makeText(app, "Gagal memutar: " + msg, Toast.LENGTH_LONG).show();
+            errorStreak = 0;
         }
     };
 
