@@ -1,4 +1,4 @@
-# Audionix Android v1.5.11
+# Audionix Android v1.5.12
 
 App native Android (Java + XML, tanpa WebView). Data lagu diambil dari backend web Audionix
 (`/api/music/*`), pemutaran lewat ExoPlayer (Media3) di foreground service.
@@ -140,3 +140,11 @@ Jangan upload file `.jks` ke repo, simpan di tempat aman. Kalau hilang, update a
   bukan satu UA Firefox untuk semua. Stream dari klien iOS/Android diprioritaskan.
 - Resolver menyimpan beberapa kandidat stream per lagu; kalau satu ditolak (403/410/404) otomatis pindah ke kandidat berikutnya.
 - **Lagu tidak lagi loncat sendiri** saat gagal memutar: dicoba ulang sekali, kalau tetap gagal berhenti di lagu itu dengan pesan galat.
+
+## Perubahan v1.5.12
+
+- **Unduhan lagu hasil impor playlist YouTube**: kalau stream sebuah lagu tidak bisa diambil (video biasa yang dibatasi), aplikasi
+  mencari versi audio (YouTube Music) lewat pencarian server dengan durasi yang cocok (selisih maks 20 detik), mengunduhnya,
+  dan menyimpannya dengan id lagu aslinya sehingga tanda offline dan pemutaran offline tetap jalan.
+- **Catatan galat unduhan** (Pengaturan > EKSTRA > Lihat galat unduhan terakhir): pesan lengkap 20 galat terakhir, bisa disalin.
+  Berguna karena toast sering terpotong.
