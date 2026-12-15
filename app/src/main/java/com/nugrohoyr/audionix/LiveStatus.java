@@ -20,8 +20,12 @@ public final class LiveStatus {
     private static final int ID = 1002;
     private static String lastText = "";
     private static boolean shown = false;
+    private static String diag = "";
 
     private LiveStatus() {}
+
+    /** Catatan masalah terakhir (kosong = tidak ada), ditampilkan di Pengaturan. */
+    public static String diag() { return diag; }
 
     public static boolean supported() {
         return Build.VERSION.SDK_INT >= 36;
@@ -55,13 +59,37 @@ public final class LiveStatus {
                     .setShowWhen(false)
                     .setCategory(Notification.CATEGORY_TRANSPORT)
                     .setContentIntent(open);
+            diag = "";
             try {
                 Notification.Builder.class.getMethod("setRequestPromotedOngoing", boolean.class).invoke(b, true);
-                Notification.Builder.class.getMethod("setShortCriticalText", CharSequence.class).invoke(b, text);
-            } catch (Throwable ignored) {
-                // API belum ada di perangkat ini
+            } catch (Throwable t) {
+                diag = "API promoted tidak ditemukan di HP ini";
             }
-            nm.notify(ID, b.build());
+            try {
+                // di API 36 parameternya String (bukan CharSequence), jadi dicoba dua-duanya
+                String shortText = text.length() > 24 ? text.substring(0, 24) : text;
+                try {
+                    Notification.Builder.class.getMethod("setShortCriticalText", String.class).invoke(b, shortText);
+                } catch (NoSuchMethodException e) {
+                    Notification.Builder.class.getMethod("setShortCriticalText", CharSequence.class).invoke(b, shortText);
+                }
+            } catch (Throwable t) {
+                diag = diag.isEmpty() ? "teks chip tidak bisa dipasang" : diag;
+            }
+            Notification built = b.build();
+            try {
+                Object ok = Notification.class.getMethod("hasPromotableCharacteristics").invoke(built);
+                if (Boolean.FALSE.equals(ok) && diag.isEmpty()) diag = "notifikasi belum memenuhi syarat promoted";
+            } catch (Throwable ignored) {
+                // method belum ada
+            }
+            try {
+                Object allowed = NotificationManager.class.getMethod("canPostPromotedNotifications").invoke(nm);
+                if (Boolean.FALSE.equals(allowed)) diag = "izin notifikasi langsung (promoted) belum aktif untuk Audionix";
+            } catch (Throwable ignored) {
+                // method belum ada
+            }
+            nm.notify(ID, built);
             lastText = text;
             shown = true;
         } catch (Throwable ignored) {
