@@ -181,6 +181,62 @@ public final class Downloads {
         sp.edit().putString("meta", m.toString()).apply();
     }
 
+    private static String findAudioAlternative(Models.Track t) {
+        try {
+            List<Models.Item> res = Api.searchSync((t.title + " " + t.artist).trim(), "songs");
+            for (Models.Item it : res) {
+                if (!"TRACK".equals(it.kind) || it.track == null) continue;
+                if (it.track.videoId.isEmpty() || it.track.videoId.equals(t.videoId)) continue;
+                if (t.durationSec > 0 && it.track.durationSec > 0
+                        && Math.abs(it.track.durationSec - t.durationSec) > 20) continue;
+                return it.track.videoId;
+            }
+        } catch (Exception ignored) {
+            // server tidak terjangkau: biarkan galat aslinya yang tampil
+        }
+        return null;
+    }
+
+    private static synchronized void logError(Models.Track t, String msg) {
+        try {
+            JSONArray arr = new JSONArray(sp.getString("errlog", "[]"));
+            JSONObject o = new JSONObject();
+            o.put("ts", System.currentTimeMillis());
+            o.put("id", t.videoId);
+            o.put("title", t.title);
+            o.put("msg", msg);
+            JSONArray out = new JSONArray();
+            out.put(o);
+            for (int i = 0; i < arr.length() && out.length() < 20; i++) out.put(arr.get(i));
+            sp.edit().putString("errlog", out.toString()).apply();
+        } catch (Exception ignored) {
+            // log opsional
+        }
+    }
+
+    /** Catatan galat unduhan terakhir (terbaru di atas), untuk ditampilkan lengkap di Pengaturan. */
+    public static synchronized String errorLog() {
+        try {
+            JSONArray arr = new JSONArray(sp.getString("errlog", "[]"));
+            if (arr.length() == 0) return "";
+            StringBuilder b = new StringBuilder();
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.US);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.getJSONObject(i);
+                b.append(f.format(new java.util.Date(o.optLong("ts")))).append("  ")
+                        .append(o.optString("title")).append(" (").append(o.optString("id")).append(")\n")
+                        .append(o.optString("msg")).append("\n\n");
+            }
+            return b.toString().trim();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    public static synchronized void clearErrorLog() {
+        sp.edit().remove("errlog").apply();
+    }
+
     private static void download(Models.Track t) {
         final String id = t.videoId;
         File part = new File(dir, id + ".part");
@@ -189,7 +245,18 @@ public final class Downloads {
             PROGRESS.put(id, 0);
             changed();
 
-            String url = StreamResolver.resolve(id);
+            // Lagu hasil impor playlist YouTube kadang berupa video biasa yang stream-nya tidak bisa
+            // diambil. Kalau begitu, cari versi audio (YouTube Music) dan simpan dengan id aslinya.
+            String srcId = id;
+            String url;
+            try {
+                url = StreamResolver.resolve(srcId);
+            } catch (IOException first) {
+                String alt = findAudioAlternative(t);
+                if (alt == null) throw first;
+                srcId = alt;
+                url = StreamResolver.resolve(srcId);
+            }
             boolean refetched = false;
             IOException failure = null;
             boolean done = false;
@@ -202,12 +269,12 @@ public final class Downloads {
                     String m = String.valueOf(e.getMessage());
                     if (!(m.contains("HTTP 403") || m.contains("HTTP 410") || m.contains("HTTP 404"))) throw e;
                     // Alamat ditolak: coba kandidat stream berikutnya
-                    String next = StreamResolver.markBad(id, url);
+                    String next = StreamResolver.markBad(srcId, url);
                     if (next == null) {
                         if (refetched) throw e;
                         refetched = true;
-                        StreamResolver.invalidate(id);
-                        next = StreamResolver.resolve(id);
+                        StreamResolver.invalidate(srcId);
+                        next = StreamResolver.resolve(srcId);
                     }
                     url = next;
                 }
@@ -222,6 +289,7 @@ public final class Downloads {
         } catch (final Exception e) {
             //noinspection ResultOfMethodCallIgnored
             part.delete();
+            logError(t, String.valueOf(e.getMessage()));
             MAIN.post(() -> Toast.makeText(app, "Gagal mengunduh " + t.title + ": " + e.getMessage(),
                     Toast.LENGTH_LONG).show());
         } finally {
