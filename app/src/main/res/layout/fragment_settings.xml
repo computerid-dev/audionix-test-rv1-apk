@@ -291,6 +291,12 @@
                 android:text="Hapus semua riwayat pencarian" />
 
             <TextView
+                android:id="@+id/btnErrLog"
+                style="@style/AxLabel"
+                android:layout_marginTop="16dp"
+                android:text="Lihat galat unduhan terakhir (lengkap)" />
+
+            <TextView
                 android:id="@+id/btnFocus"
                 style="@style/AxLabel"
                 android:layout_marginTop="16dp"
