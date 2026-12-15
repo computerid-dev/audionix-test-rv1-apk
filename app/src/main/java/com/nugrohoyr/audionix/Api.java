@@ -96,6 +96,13 @@ public final class Api {
         }, cb);
     }
 
+    /** Versi sinkron (panggil dari thread latar, bukan thread utama). */
+    public static List<Models.Item> searchSync(String query, String type) throws Exception {
+        JSONObject root = new JSONObject(get(
+                "/api/music/search?gl=" + REGION + "&type=" + enc(type) + "&q=" + enc(query)));
+        return Models.Item.listFrom(root.optJSONArray("results"));
+    }
+
     public static void search(String query, String type, Callback<List<Models.Item>> cb) {
         async(() -> {
             JSONObject root = new JSONObject(get(
