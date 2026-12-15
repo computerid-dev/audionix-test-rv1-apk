@@ -1,4 +1,4 @@
-# Audionix Android v1.5.9
+# Audionix Android v1.5.10
 
 App native Android (Java + XML, tanpa WebView). Data lagu diambil dari backend web Audionix
 (`/api/music/*`), pemutaran lewat ExoPlayer (Media3) di foreground service.
@@ -127,3 +127,9 @@ Jangan upload file `.jks` ke repo, simpan di tempat aman. Kalau hilang, update a
   playlist "Mix Mingguan" bertag #mix dan diganti tiap dibuat ulang. Tombol ada di Statistik dan Pengaturan.
 - **Mode Tidur**: layar hitam, jam redup, kecerahan minimum, sleep timer 15/30/45/60 menit dengan fade-out volume 45 detik terakhir.
   Bisa dibuka dari Pengaturan atau dialog Sleep timer di pemutar.
+
+## Perubahan v1.5.10
+
+- **Chip status**: perbaikan pemasangan teks chip (di Android 16 parameternya String, bukan CharSequence, jadi sebelumnya
+  teks chip gagal terpasang). Pengaturan > EKSTRA sekarang menampilkan catatan bila izin notifikasi langsung (promoted)
+  belum aktif atau notifikasi belum memenuhi syarat.
