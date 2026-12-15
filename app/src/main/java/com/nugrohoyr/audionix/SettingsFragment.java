@@ -198,7 +198,7 @@ public class SettingsFragment extends Fragment {
         v.findViewById(R.id.btnHelp).setOnClickListener(x -> open(HELP_URL));
 
         ((TextView) v.findViewById(R.id.aboutInfo)).setText(
-                "Versi app: " + BuildConfig.VERSION_NAME + " (Audionix 1.5 / 1.5.10)\n"
+                "Versi app: " + BuildConfig.VERSION_NAME + " (Audionix 1.5 / 1.5.11)\n"
                         + "Type: Stream / #nyr-stream\n"
                         + "Developer: Nugroho Yuli Rahmadhani (Nugroho Y.R)");
         Design.dockPad(v);
