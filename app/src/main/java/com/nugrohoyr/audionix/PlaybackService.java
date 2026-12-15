@@ -55,8 +55,8 @@ public class PlaybackService extends MediaSessionService {
         super.onCreate();
 
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
-                .setUserAgent(AxDownloader.USER_AGENT)
-                .setDefaultRequestProperties(java.util.Collections.singletonMap("Origin", "https://www.youtube.com"))
+                // User-Agent dipasang per permintaan di ChunkedYtDataSource (harus cocok dengan klien pembuat URL)
+                .setDefaultRequestProperties(java.util.Collections.singletonMap("User-Agent", AxDownloader.USER_AGENT))
                 .setAllowCrossProtocolRedirects(true)
                 .setConnectTimeoutMs(15000)
                 .setReadTimeoutMs(20000);
