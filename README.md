@@ -1,4 +1,4 @@
-# Audionix Android v1.5.10
+# Audionix Android v1.5.11
 
 App native Android (Java + XML, tanpa WebView). Data lagu diambil dari backend web Audionix
 (`/api/music/*`), pemutaran lewat ExoPlayer (Media3) di foreground service.
@@ -133,3 +133,10 @@ Jangan upload file `.jks` ke repo, simpan di tempat aman. Kalau hilang, update a
 - **Chip status**: perbaikan pemasangan teks chip (di Android 16 parameternya String, bukan CharSequence, jadi sebelumnya
   teks chip gagal terpasang). Pengaturan > EKSTRA sekarang menampilkan catatan bila izin notifikasi langsung (promoted)
   belum aktif atau notifikasi belum memenuhi syarat.
+
+## Perubahan v1.5.11
+
+- **Unduhan dan pemutaran HTTP 403**: User-Agent sekarang disesuaikan dengan klien YouTube pembuat URL stream (iOS, Android, VR, web),
+  bukan satu UA Firefox untuk semua. Stream dari klien iOS/Android diprioritaskan.
+- Resolver menyimpan beberapa kandidat stream per lagu; kalau satu ditolak (403/410/404) otomatis pindah ke kandidat berikutnya.
+- **Lagu tidak lagi loncat sendiri** saat gagal memutar: dicoba ulang sekali, kalau tetap gagal berhenti di lagu itu dengan pesan galat.
