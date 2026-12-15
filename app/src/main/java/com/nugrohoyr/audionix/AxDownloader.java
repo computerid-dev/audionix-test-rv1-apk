@@ -7,6 +7,7 @@ import org.schabi.newpipe.extractor.exceptions.ReCaptchaException;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -18,6 +19,57 @@ import okhttp3.ResponseBody;
 public final class AxDownloader extends Downloader {
     static final String USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0";
+
+    private static final String ANDROID_UA_FALLBACK =
+            "com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip";
+    private static final String IOS_UA_FALLBACK =
+            "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)";
+    private static final String VR_UA_FALLBACK =
+            "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip";
+
+    /** Nama klien YouTube yang membuat URL stream (parameter c=), huruf besar; kosong bila tidak ada. */
+    static String clientOf(String url) {
+        try {
+            String c = android.net.Uri.parse(url).getQueryParameter("c");
+            return c == null ? "" : c.toUpperCase(Locale.ROOT);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** URL dari klien Android/iOS ditolak (HTTP 403) kalau User-Agent-nya bukan milik klien itu. */
+    static String streamUserAgent(String url) {
+        String c = clientOf(url);
+        if (c.equals("IOS")) return extractorUa("getIosUserAgent", IOS_UA_FALLBACK);
+        if (c.equals("ANDROID")) return extractorUa("getAndroidUserAgent", ANDROID_UA_FALLBACK);
+        if (c.equals("ANDROID_VR")) return VR_UA_FALLBACK;
+        return USER_AGENT;
+    }
+
+    /** Hanya URL klien web yang memakai header Origin. */
+    static boolean isWebLike(String url) {
+        String c = clientOf(url);
+        return !(c.equals("IOS") || c.equals("ANDROID") || c.equals("ANDROID_VR"));
+    }
+
+    static java.util.Map<String, String> streamHeaders(String url) {
+        java.util.Map<String, String> h = new java.util.HashMap<>();
+        h.put("User-Agent", streamUserAgent(url));
+        if (isWebLike(url)) h.put("Origin", "https://www.youtube.com");
+        return h;
+    }
+
+    private static String extractorUa(String method, String fallback) {
+        try {
+            Class<?> k = Class.forName("org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper");
+            Class<?> loc = Class.forName("org.schabi.newpipe.extractor.localization.Localization");
+            Object r = k.getMethod(method, loc).invoke(null, new Object[]{null});
+            if (r instanceof String && !((String) r).isEmpty()) return (String) r;
+        } catch (Throwable ignored) {
+            // versi pustaka beda: pakai UA bawaan
+        }
+        return fallback;
+    }
 
     private static AxDownloader instance;
     private final OkHttpClient client;
