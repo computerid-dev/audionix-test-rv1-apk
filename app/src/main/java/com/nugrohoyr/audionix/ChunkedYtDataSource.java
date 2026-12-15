@@ -54,31 +54,45 @@ public final class ChunkedYtDataSource implements DataSource {
             return upstream.open(dataSpec);
         }
         videoId = id;
-        baseUrl = StreamResolver.resolve(id);
+        boolean refetched = false;
+        String url = StreamResolver.resolve(id);
+        IOException failure = null;
+        for (int attempt = 0; attempt < 8; attempt++) {
+            baseUrl = url;
+            long total = parseClen(baseUrl);
+            if (total <= 0) {
+                // Panjang tidak diketahui: tidak bisa dipotong, pakai aliran biasa
+                passthrough = true;
+                return upstream.open(dataSpec.buildUpon()
+                        .setUri(Uri.parse(baseUrl))
+                        .setHttpRequestHeaders(AxDownloader.streamHeaders(baseUrl))
+                        .build());
+            }
 
-        long total = parseClen(baseUrl);
-        if (total <= 0) {
-            // Panjang tidak diketahui: tidak bisa dipotong, pakai aliran biasa
-            passthrough = true;
-            return upstream.open(dataSpec.withUri(Uri.parse(baseUrl)));
+            position = dataSpec.position;
+            long remaining = total - position;
+            if (remaining <= 0) return 0;
+            if (dataSpec.length != C.LENGTH_UNSET) remaining = Math.min(remaining, dataSpec.length);
+            end = position + remaining;
+
+            try {
+                openChunk();
+                return remaining;
+            } catch (IOException e) {
+                failure = e;
+                closeUpstreamQuietly();
+                // Alamat ditolak (misalnya 403) atau kedaluwarsa: coba kandidat berikutnya
+                String next = StreamResolver.markBad(videoId, baseUrl);
+                if (next == null) {
+                    if (refetched) break;
+                    refetched = true;
+                    StreamResolver.invalidate(videoId);
+                    next = StreamResolver.resolve(videoId);
+                }
+                url = next;
+            }
         }
-
-        position = dataSpec.position;
-        long remaining = total - position;
-        if (remaining <= 0) return 0;
-        if (dataSpec.length != C.LENGTH_UNSET) remaining = Math.min(remaining, dataSpec.length);
-        end = position + remaining;
-
-        try {
-            openChunk();
-        } catch (IOException first) {
-            // Alamat mungkin kedaluwarsa: ambil ulang sekali lalu coba lagi
-            closeUpstreamQuietly();
-            StreamResolver.invalidate(videoId);
-            baseUrl = StreamResolver.resolve(videoId);
-            openChunk();
-        }
-        return remaining;
+        throw failure != null ? failure : new IOException("Gagal membuka stream");
     }
 
     private void openChunk() throws IOException {
@@ -88,6 +102,7 @@ public final class ChunkedYtDataSource implements DataSource {
         DataSpec chunk = new DataSpec.Builder()
                 .setUri(Uri.parse(url))
                 .setFlags(spec.flags)
+                .setHttpRequestHeaders(AxDownloader.streamHeaders(baseUrl))
                 .build();
         upstream.open(chunk);
         chunkOpen = true;
@@ -99,7 +114,14 @@ public final class ChunkedYtDataSource implements DataSource {
         if (length == 0) return 0;
         if (position >= end) return C.RESULT_END_OF_INPUT;
         while (true) {
-            if (!chunkOpen) openChunk();
+            if (!chunkOpen) {
+                try {
+                    openChunk();
+                } catch (IOException e) {
+                    StreamResolver.markBad(videoId, baseUrl); // percobaan berikutnya pakai kandidat lain
+                    throw e;
+                }
+            }
             int n = upstream.read(buffer, offset, length);
             if (n == C.RESULT_END_OF_INPUT) {
                 upstream.close();
