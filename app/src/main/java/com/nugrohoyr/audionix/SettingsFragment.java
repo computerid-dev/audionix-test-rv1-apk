@@ -198,7 +198,7 @@ public class SettingsFragment extends Fragment {
         v.findViewById(R.id.btnHelp).setOnClickListener(x -> open(HELP_URL));
 
         ((TextView) v.findViewById(R.id.aboutInfo)).setText(
-                "Versi app: " + BuildConfig.VERSION_NAME + " (Audionix 1.5 / 1.5.11)\n"
+                "Versi app: " + BuildConfig.VERSION_NAME + " (Audionix 1.5 / 1.5.12)\n"
                         + "Type: Stream / #nyr-stream\n"
                         + "Developer: Nugroho Yuli Rahmadhani (Nugroho Y.R)");
         Design.dockPad(v);
@@ -241,6 +241,27 @@ public class SettingsFragment extends Fragment {
             Toast.makeText(c, "Riwayat pencarian dihapus", Toast.LENGTH_SHORT).show();
         });
 
+        v.findViewById(R.id.btnErrLog).setOnClickListener(x -> {
+            final String log = Downloads.errorLog();
+            if (log.isEmpty()) {
+                Toast.makeText(c, "Belum ada galat unduhan tercatat", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            new androidx.appcompat.app.AlertDialog.Builder(c)
+                    .setTitle("Galat unduhan terakhir")
+                    .setMessage(log)
+                    .setPositiveButton("Salin", (d, w) -> {
+                        android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                                c.getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (cm != null) {
+                            cm.setPrimaryClip(android.content.ClipData.newPlainText("galat unduhan", log));
+                            Toast.makeText(c, "Disalin", Toast.LENGTH_SHORT).show();
+                        }
+                    })
+                    .setNeutralButton("Hapus catatan", (d, w) -> Downloads.clearErrorLog())
+                    .setNegativeButton("Tutup", null)
+                    .show();
+        });
         v.findViewById(R.id.btnFocus).setOnClickListener(x -> startActivity(new Intent(c, FocusActivity.class)));
         v.findViewById(R.id.btnSleepMode).setOnClickListener(x -> startActivity(new Intent(c, SleepModeActivity.class)));
         final TextView mixBtn = v.findViewById(R.id.btnMix);
