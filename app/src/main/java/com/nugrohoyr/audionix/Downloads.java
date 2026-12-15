@@ -190,31 +190,29 @@ public final class Downloads {
             changed();
 
             String url = StreamResolver.resolve(id);
-            long total = -1;
-            try {
-                String v = android.net.Uri.parse(url).getQueryParameter("clen");
-                if (v != null) total = Long.parseLong(v);
-            } catch (Exception ignored) {
-                // tanpa panjang: unduh sekali jalan
-            }
-
-            try (FileOutputStream out = new FileOutputStream(part)) {
-                if (total > 0) {
-                    long pos = 0;
-                    int rn = 0;
-                    while (pos < total) {
-                        long end = Math.min(total, pos + CHUNK) - 1;
-                        byte[] data = fetchWithRetry(url + "&range=" + pos + "-" + end + "&rn=" + (++rn));
-                        out.write(data);
-                        pos += data.length;
-                        if (data.length == 0) throw new IOException("Potongan kosong");
-                        PROGRESS.put(id, (int) Math.min(99, pos * 100 / total));
-                        changed();
+            boolean refetched = false;
+            IOException failure = null;
+            boolean done = false;
+            for (int attempt = 0; attempt < 8 && !done; attempt++) {
+                try {
+                    downloadTo(part, id, url);
+                    done = true;
+                } catch (IOException e) {
+                    failure = e;
+                    String m = String.valueOf(e.getMessage());
+                    if (!(m.contains("HTTP 403") || m.contains("HTTP 410") || m.contains("HTTP 404"))) throw e;
+                    // Alamat ditolak: coba kandidat stream berikutnya
+                    String next = StreamResolver.markBad(id, url);
+                    if (next == null) {
+                        if (refetched) throw e;
+                        refetched = true;
+                        StreamResolver.invalidate(id);
+                        next = StreamResolver.resolve(id);
                     }
-                } else {
-                    streamTo(url, out);
+                    url = next;
                 }
             }
+            if (!done) throw failure != null ? failure : new IOException("Gagal mengunduh");
 
             File dest = file(id);
             //noinspection ResultOfMethodCallIgnored
@@ -233,12 +231,43 @@ public final class Downloads {
         }
     }
 
+    private static void downloadTo(File part, String id, String url) throws IOException {
+        PROGRESS.put(id, 0);
+        changed();
+        long total = -1;
+        try {
+            String v = android.net.Uri.parse(url).getQueryParameter("clen");
+            if (v != null) total = Long.parseLong(v);
+        } catch (Exception ignored) {
+            // tanpa panjang: unduh sekali jalan
+        }
+
+        try (FileOutputStream out = new FileOutputStream(part)) {
+            if (total > 0) {
+                long pos = 0;
+                int rn = 0;
+                while (pos < total) {
+                    long end = Math.min(total, pos + CHUNK) - 1;
+                    byte[] data = fetchWithRetry(url + "&range=" + pos + "-" + end + "&rn=" + (++rn));
+                    out.write(data);
+                    pos += data.length;
+                    if (data.length == 0) throw new IOException("Potongan kosong");
+                    PROGRESS.put(id, (int) Math.min(99, pos * 100 / total));
+                    changed();
+                }
+            } else {
+                streamTo(url, out);
+            }
+        }
+    }
+
     private static HttpURLConnection open(String url) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(15000);
         c.setReadTimeout(30000);
-        c.setRequestProperty("User-Agent", AxDownloader.USER_AGENT);
-        c.setRequestProperty("Origin", "https://www.youtube.com");
+        for (java.util.Map.Entry<String, String> h : AxDownloader.streamHeaders(url).entrySet()) {
+            c.setRequestProperty(h.getKey(), h.getValue());
+        }
         int code = c.getResponseCode();
         if (code != 200 && code != 206) {
             c.disconnect();
@@ -262,6 +291,8 @@ public final class Downloads {
                 return buf.toByteArray();
             } catch (IOException e) {
                 last = e;
+                String m = String.valueOf(e.getMessage());
+                if (m.contains("HTTP 403") || m.contains("HTTP 410") || m.contains("HTTP 404")) throw e;
             } finally {
                 if (c != null) c.disconnect();
             }
