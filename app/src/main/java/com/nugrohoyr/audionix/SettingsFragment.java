@@ -198,7 +198,7 @@ public class SettingsFragment extends Fragment {
         v.findViewById(R.id.btnHelp).setOnClickListener(x -> open(HELP_URL));
 
         ((TextView) v.findViewById(R.id.aboutInfo)).setText(
-                "Versi app: " + BuildConfig.VERSION_NAME + " (Audionix 1.5 / 1.5.9)\n"
+                "Versi app: " + BuildConfig.VERSION_NAME + " (Audionix 1.5 / 1.5.10)\n"
                         + "Type: Stream / #nyr-stream\n"
                         + "Developer: Nugroho Yuli Rahmadhani (Nugroho Y.R)");
         Design.dockPad(v);
@@ -210,9 +210,7 @@ public class SettingsFragment extends Fragment {
         SwitchCompat chip = v.findViewById(R.id.swStatusChip);
         final TextView chipInfo = v.findViewById(R.id.statusChipInfo);
         chip.setChecked(Prefs.statusChip());
-        chipInfo.setText(LiveStatus.supported()
-                ? "Judul atau lirik tampil sebagai chip di bilah status."
-                : "Hanya jalan di Android 16 ke atas. HP ini belum mendukung.");
+        chipInfo.setText(chipInfoText());
         chip.setOnCheckedChangeListener((b, checked) -> {
             Prefs.setStatusChip(checked);
             if (!checked) LiveStatus.cancel(c);
@@ -249,6 +247,13 @@ public class SettingsFragment extends Fragment {
         mixBtn.setOnClickListener(x -> MixBuilder.buildAndShow(c, mixBtn));
     }
 
+    private static String chipInfoText() {
+        if (!LiveStatus.supported()) return "Hanya jalan di Android 16 ke atas. HP ini belum mendukung.";
+        String d = LiveStatus.diag();
+        return d.isEmpty() ? "Judul atau lirik tampil sebagai chip di bilah status."
+                : "Judul atau lirik tampil sebagai chip di bilah status. Catatan: " + d + ".";
+    }
+
     private static void refreshHistoryInfo(TextView t) {
         t.setText(Prefs.searchHistory().size() + " pencarian tersimpan");
     }
@@ -279,6 +284,10 @@ public class SettingsFragment extends Fragment {
     public void onResume() {
         super.onResume();
         if (batteryStatus != null) refreshBatteryStatus(requireContext());
+        if (rootView != null) {
+            TextView ci = rootView.findViewById(R.id.statusChipInfo);
+            if (ci != null) ci.setText(chipInfoText());
+        }
         refreshIslandStatus(requireContext());
         refreshLockStatus(requireContext());
         refreshNotifStatus(requireContext());
