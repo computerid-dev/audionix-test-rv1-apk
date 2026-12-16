@@ -1,4 +1,4 @@
-# Audionix Android v1.5.12
+# Audionix Android v1.5.13
 
 App native Android (Java + XML, tanpa WebView). Data lagu diambil dari backend web Audionix
 (`/api/music/*`), pemutaran lewat ExoPlayer (Media3) di foreground service.
@@ -148,3 +148,10 @@ Jangan upload file `.jks` ke repo, simpan di tempat aman. Kalau hilang, update a
   dan menyimpannya dengan id lagu aslinya sehingga tanda offline dan pemutaran offline tetap jalan.
 - **Catatan galat unduhan** (Pengaturan > EKSTRA > Lihat galat unduhan terakhir): pesan lengkap 20 galat terakhir, bisa disalin.
   Berguna karena toast sering terpotong.
+
+## Perubahan v1.5.13
+
+- **Chip status di One UI**: dibandingkan dengan NYR Musik (yang chip-nya muncul), notifikasi pemutar Audionix tidak punya tujuan ketuk
+  (contentIntent). Sekarang sesi media dan notifikasinya membuka app saat diketuk, dan kategori TRANSPORT serta visibilitas PUBLIC
+  dipasang eksplisit seperti NYR Musik.
+- Notifikasi tambahan "promoted" (API Android 16) sekarang mati secara bawaan; bisa dinyalakan di Pengaturan > EKSTRA.
