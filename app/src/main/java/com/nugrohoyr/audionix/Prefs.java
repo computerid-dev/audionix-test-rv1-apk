@@ -69,7 +69,7 @@ public final class Prefs {
     public static void setStreakHome(boolean v) { sp.edit().putBoolean("streakHome", v).apply(); }
 
     /** Chip status musik di bilah status (Android 16 ke atas). */
-    public static boolean statusChip() { return sp.getBoolean("statusChip", true); }
+    public static boolean statusChip() { return sp.getBoolean("statusChip", false); }
     public static void setStatusChip(boolean v) { sp.edit().putBoolean("statusChip", v).apply(); }
 
     // Gaya widget per widget: glass | dark | light | cover
