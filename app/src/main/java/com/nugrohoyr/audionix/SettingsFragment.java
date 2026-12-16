@@ -198,7 +198,7 @@ public class SettingsFragment extends Fragment {
         v.findViewById(R.id.btnHelp).setOnClickListener(x -> open(HELP_URL));
 
         ((TextView) v.findViewById(R.id.aboutInfo)).setText(
-                "Versi app: " + BuildConfig.VERSION_NAME + " (Audionix 1.5 / 1.5.12)\n"
+                "Versi app: " + BuildConfig.VERSION_NAME + " (Audionix 1.5 / 1.5.13)\n"
                         + "Type: Stream / #nyr-stream\n"
                         + "Developer: Nugroho Yuli Rahmadhani (Nugroho Y.R)");
         Design.dockPad(v);
@@ -271,8 +271,8 @@ public class SettingsFragment extends Fragment {
     private static String chipInfoText() {
         if (!LiveStatus.supported()) return "Hanya jalan di Android 16 ke atas. HP ini belum mendukung.";
         String d = LiveStatus.diag();
-        return d.isEmpty() ? "Judul atau lirik tampil sebagai chip di bilah status."
-                : "Judul atau lirik tampil sebagai chip di bilah status. Catatan: " + d + ".";
+        return d.isEmpty() ? "Eksperimen Android 16: notifikasi tambahan berisi judul atau lirik. Chip bawaan Samsung muncul dari notifikasi pemutar biasa."
+                : "Eksperimen Android 16 (notifikasi tambahan). Catatan: " + d + ".";
     }
 
     private static void refreshHistoryInfo(TextView t) {
