@@ -1,6 +1,7 @@
 package com.nugrohoyr.audionix;
 
 import android.app.Notification;
+import android.app.PendingIntent;
 import android.content.Intent;
 import android.os.Bundle;
 
@@ -85,6 +86,11 @@ public class PlaybackService extends MediaSessionService {
         // Notifikasi pemutar: saluran sendiri + ikon kecil Audionix. Dibungkus supaya:
         //  - saat lagu berjalan, notifikasi sedang-berlangsung dan tidak bisa dihapus (juga lewat "hapus semua")
         //  - menghapus notifikasi (saat dijeda) TIDAK menghentikan lagu (tanpa delete intent "stop")
+        // Penyebab utama chip status tidak muncul di One UI: notifikasi pemutar tidak punya tujuan ketuk
+        // (NYR Musik punya contentIntent yang membuka app). Dipasang di sesi dan di notifikasinya.
+        final PendingIntent openApp = PendingIntent.getActivity(this, 0,
+                new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         final DefaultMediaNotificationProvider base = new DefaultMediaNotificationProvider.Builder(this)
                 .setChannelId("audionix_playback")
                 .setChannelName(R.string.playback_channel)
@@ -100,6 +106,9 @@ public class PlaybackService extends MediaSessionService {
                 MediaNotification n = base.createNotification(mediaSession, customLayout, actionFactory, callback);
                 Notification nt = n.notification;
                 nt.deleteIntent = null;
+                if (nt.contentIntent == null) nt.contentIntent = openApp;
+                nt.category = Notification.CATEGORY_TRANSPORT;
+                nt.visibility = Notification.VISIBILITY_PUBLIC;
                 Player p = mediaSession.getPlayer();
                 boolean playing = p.getPlayWhenReady() && p.getPlaybackState() != Player.STATE_ENDED
                         && p.getPlaybackState() != Player.STATE_IDLE;
@@ -117,7 +126,7 @@ public class PlaybackService extends MediaSessionService {
             }
         });
 
-        session = new MediaSession.Builder(this, player).build();
+        session = new MediaSession.Builder(this, player).setSessionActivity(openApp).build();
 
         player.addListener(new Player.Listener() {
             @Override
